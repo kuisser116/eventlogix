@@ -22,15 +22,32 @@
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <a class="brand" href="./index.html">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-name">EventLogix</span>
-    </a>
-    <div class="actions">
-      <span id="net-badge" class="net-dot is-offline" role="status" aria-live="polite">
-        <span id="net-label" class="sr-only">Sin red</span>
+  <header class="appbar">
+    <a class="brand" href="./index.html" aria-label="EventLogix, inicio">
+      <span class="brand-mark" aria-hidden="true">E</span>
+      <span class="brand-text">
+        <span class="brand-name">EventLogix</span>
+        <span class="brand-sub">Acceso y logística</span>
       </span>
+    </a>
+
+    <div class="appbar-actions">
+      <span id="net-badge" class="status-chip is-offline" role="status" aria-live="polite">
+        <svg class="ic ic-online" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 12.5a11 11 0 0 1 15 0"/>
+          <path d="M8 16a6 6 0 0 1 8 0"/>
+          <circle cx="12" cy="19.2" r="1"/>
+        </svg>
+        <svg class="ic ic-offline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3l18 18"/>
+          <path d="M8 16a6 6 0 0 1 8 0"/>
+          <path d="M4.5 12.5a11 11 0 0 1 4.2-2.6"/>
+          <path d="M15.3 9.9a11 11 0 0 1 4.2 2.6"/>
+          <circle cx="12" cy="19.2" r="1"/>
+        </svg>
+        <span id="net-label" class="chip-label">Sin red</span>
+      </span>
+
       <button id="install-btn" class="icon-btn" type="button" hidden aria-label="Instalar aplicación" title="Instalar aplicación">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3v11"/>
@@ -52,17 +69,36 @@
 
       <div class="status-line">
         <span><span class="k">Red</span> <span id="stat-net" class="stat-value">—</span></span>
-        <span class="dot-sep" aria-hidden="true"></span>
         <span><span class="k">Caché</span> <span id="stat-cache" class="stat-value">—</span></span>
-        <span class="dot-sep" aria-hidden="true"></span>
         <span><span class="k">Almac.</span> <span id="stat-storage" class="stat-value">—</span></span>
       </div>
 
       <hr class="rule" />
 
-      <section class="module">
-        <h2>Validación de ingreso</h2>
-        <p>Aquí se montará la validación de folio, el bloqueo de doble check-in y el control de aforo por sala.</p>
+      <!-- Skeletons: estructura de "últimos ingresos" -->
+      <section class="block" aria-busy="true">
+        <div class="block-head">
+          <h2>Últimos ingresos</h2>
+          <span class="block-meta">En vivo</span>
+        </div>
+        <div class="sk-search" aria-hidden="true"></div>
+        <ul class="sk-list" aria-hidden="true">
+          <li class="sk-row">
+            <span class="sk-avatar"></span>
+            <span class="sk-col"><span class="sk-line w60"></span><span class="sk-line w40"></span></span>
+            <span class="sk-pill"></span>
+          </li>
+          <li class="sk-row">
+            <span class="sk-avatar"></span>
+            <span class="sk-col"><span class="sk-line w55"></span><span class="sk-line w35"></span></span>
+            <span class="sk-pill"></span>
+          </li>
+          <li class="sk-row">
+            <span class="sk-avatar"></span>
+            <span class="sk-col"><span class="sk-line w65"></span><span class="sk-line w45"></span></span>
+            <span class="sk-pill"></span>
+          </li>
+        </ul>
       </section>
     </section>
 
@@ -74,9 +110,28 @@
 
       <hr class="rule" />
 
-      <section class="module">
-        <h2>Entrega y validación</h2>
-        <p>Aquí se montará la recepción de proveedores, la evidencia fotográfica y la validación de zona de descarga.</p>
+      <section class="block" aria-busy="true">
+        <div class="block-head">
+          <h2>Proveedores en muelle</h2>
+          <span class="block-meta">Hoy</span>
+        </div>
+        <ul class="sk-list" aria-hidden="true">
+          <li class="sk-row">
+            <span class="sk-thumb"></span>
+            <span class="sk-col"><span class="sk-line w60"></span><span class="sk-line w40"></span></span>
+            <span class="sk-pill"></span>
+          </li>
+          <li class="sk-row">
+            <span class="sk-thumb"></span>
+            <span class="sk-col"><span class="sk-line w50"></span><span class="sk-line w35"></span></span>
+            <span class="sk-pill"></span>
+          </li>
+          <li class="sk-row">
+            <span class="sk-thumb"></span>
+            <span class="sk-col"><span class="sk-line w65"></span><span class="sk-line w45"></span></span>
+            <span class="sk-pill"></span>
+          </li>
+        </ul>
       </section>
     </section>
 
@@ -88,9 +143,19 @@
 
       <hr class="rule" />
 
-      <section class="module">
-        <h2>Evaluación del evento</h2>
-        <p>Aquí se montará la encuesta en modo kiosco y el bloqueo del registro tras sincronizar.</p>
+      <section class="block" aria-busy="true">
+        <div class="block-head">
+          <h2>Calificación del evento</h2>
+          <span class="block-meta">Kiosco</span>
+        </div>
+        <div class="sk-rating" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="sk-lines" aria-hidden="true">
+          <span class="sk-line w80"></span>
+          <span class="sk-line w55"></span>
+          <span class="sk-line w70"></span>
+        </div>
       </section>
     </section>
 
@@ -102,43 +167,52 @@
 
       <hr class="rule" />
 
-      <section class="module">
-        <h2>Métricas globales</h2>
-        <p>Aquí se montará el resumen en vivo. Los datos usan estrategia Network First con respaldo en caché.</p>
+      <section class="block" aria-busy="true">
+        <div class="block-head">
+          <h2>Aforo del evento</h2>
+          <span class="block-meta">En vivo</span>
+        </div>
+        <div class="sk-metrics" aria-hidden="true">
+          <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
+          <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
+        </div>
+        <div class="sk-chart" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
       </section>
     </section>
   </main>
 
-  <!-- Navegación inferior (app shell) -->
-  <nav class="tabbar" aria-label="Navegación principal">
-    <button class="tab is-active" type="button" data-target="puerta" aria-current="page">
-      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Dock de navegación -->
+  <nav class="dock" aria-label="Navegación principal">
+    <button class="dock-item is-active" type="button" data-target="puerta" aria-current="page">
+      <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M13 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/>
         <path d="M10 12h9"/><path d="M15 9l4 3-4 3"/>
       </svg>
-      <span class="tab-label">Puerta</span>
+      <span class="dock-label">Puerta</span>
     </button>
-    <button class="tab" type="button" data-target="logistica">
-      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <button class="dock-item" type="button" data-target="logistica">
+      <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 7l9-4 9 4v10l-9 4-9-4z"/>
         <path d="M3 7l9 4 9-4"/><path d="M12 11v10"/>
       </svg>
-      <span class="tab-label">Logística</span>
+      <span class="dock-label">Logística</span>
     </button>
-    <button class="tab" type="button" data-target="encuesta">
-      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <button class="dock-item" type="button" data-target="encuesta">
+      <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="5" y="4" width="14" height="17" rx="2"/>
         <path d="M9 4h6v3H9z"/><path d="M8.5 12.5l1.8 1.8 3.2-3.6"/>
       </svg>
-      <span class="tab-label">Encuesta</span>
+      <span class="dock-label">Encuesta</span>
     </button>
-    <button class="tab" type="button" data-target="tablero">
-      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <button class="dock-item" type="button" data-target="tablero">
+      <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="12" width="5" height="8" rx="1"/>
         <rect x="10" y="7" width="5" height="13" rx="1"/>
         <rect x="17" y="4" width="5" height="16" rx="1"/>
       </svg>
-      <span class="tab-label">Tablero</span>
+      <span class="dock-label">Tablero</span>
     </button>
   </nav>
 

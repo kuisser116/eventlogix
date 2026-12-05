@@ -234,7 +234,7 @@
   /* Navegación del App Shell                                          */
   /* ================================================================ */
   function setupNav() {
-    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.dock-item'));
     var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
 
     function activate(target) {
