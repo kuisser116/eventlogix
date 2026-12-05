@@ -7,8 +7,14 @@
  *  - Cero async/await: todo con new Promise(), .then() y .catch().
  * ===================================================================== */
 
-// Módulo de Lalo — Integrante 2: renovar el precaché para cargar el helper de IndexedDB.
-const VERSION = 'v11';
+// Integrante 3 (Diego Adir Mesino Escobar): importar helper de IndexedDB para Background Sync.
+importScripts('./js/db-helper.js');
+
+// Módulo de Lalo — Integrante 2 / Integrante 3: renovar precaché (v12 incluye Sync y Hardware).
+const VERSION = 'v12';
+const SYNC_TAG = 'sync-outbox';
+// Endpoint REST opcional para backend ligero. Si es null, verifica red real y simula ACK.
+const SYNC_ENDPOINT = null;
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
@@ -240,6 +246,9 @@ self.addEventListener('fetch', function (event) {
   // Solo manejamos el mismo origen (GitHub Pages); lo externo pasa de largo
   if (url.origin !== self.location.origin) return;
 
+  // Integrante 3: las sondas de conectividad para sync nunca usan caché
+  if (url.searchParams.has('sync_ping')) return;
+
   // Navegación -> App Shell (Cache First con fallback)
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -270,12 +279,110 @@ self.addEventListener('fetch', function (event) {
 });
 
 /* ------------------------------------------------------------------ */
-/* Hook de Background Sync (lo implementa el Integrante 3)             */
+/* Background Sync + postMessage (Integrante 3 — Diego Adir Mesino E.) */
+/* Basado en el patrón de pwa-outbox-practica                         */
 /* ------------------------------------------------------------------ */
-/*
+
+function enviarRegistroAlServidor(store, registro) {
+  if (SYNC_ENDPOINT) {
+    return fetch(SYNC_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ store: store, payload: registro })
+    }).then(function (respuesta) {
+      if (respuesta.status === 409) return 'duplicado_bloqueado';
+      if (!respuesta.ok) {
+        throw new Error('Error HTTP ' + respuesta.status + ' al sincronizar ' + store);
+      }
+      return 'sincronizado';
+    });
+  }
+
+  // Modo API REST simulada en GitHub Pages: confirmar conectividad real sin caché
+  return fetch('./manifest.json?sync_ping=' + Date.now(), {
+    method: 'HEAD',
+    cache: 'no-store'
+  }).then(function (respuesta) {
+    if (!respuesta.ok) {
+      throw new Error('Sin respuesta válida de red');
+    }
+    return 'sincronizado';
+  });
+}
+
+function notificarClientesActualizacion(resumen) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(function (clientes) {
+      clientes.forEach(function (cliente) {
+        cliente.postMessage(Object.assign({
+          tipo: 'OUTBOX_SINCRONIZADO',
+          timestamp: Date.now()
+        }, resumen));
+      });
+    });
+}
+
+function sincronizarPendientesSW() {
+  console.log('[SW-Sync] Ejecutando barrido de transacciones pendientes...');
+
+  if (!self.EventLogixDB) {
+    return Promise.reject(new Error('EventLogixDB no disponible en Service Worker.'));
+  }
+
+  var STORES = self.EventLogixDB.STORES;
+
+  return self.EventLogixDB.obtenerPendientes()
+    .then(function (pendientes) {
+      var accesos = pendientes.accesos || [];
+      var logistica = pendientes.logisticaEncuestas || [];
+
+      if (accesos.length === 0 && logistica.length === 0) {
+        console.log('[SW-Sync] Cola limpia. Nada por sincronizar.');
+        return { total: 0, accesos: 0, logisticaEncuestas: 0 };
+      }
+
+      var promesasAccesos = accesos.map(function (item) {
+        return enviarRegistroAlServidor(STORES.ACCESOS, item)
+          .then(function (estadoFinal) {
+            return self.EventLogixDB.actualizarEstado(STORES.ACCESOS, item.folioCheckIn, estadoFinal);
+          });
+      });
+
+      var promesasLogistica = logistica.map(function (item) {
+        return enviarRegistroAlServidor(STORES.LOGISTICA, item)
+          .then(function (estadoFinal) {
+            return self.EventLogixDB.actualizarEstado(STORES.LOGISTICA, item.folioRegistro, estadoFinal);
+          });
+      });
+
+      return Promise.all([
+        Promise.all(promesasAccesos),
+        Promise.all(promesasLogistica)
+      ]).then(function (resultados) {
+        var resumen = {
+          origen: 'background-sync',
+          accesos: resultados[0].length,
+          logisticaEncuestas: resultados[1].length,
+          total: resultados[0].length + resultados[1].length
+        };
+        return notificarClientesActualizacion(resumen).then(function () {
+          return resumen;
+        });
+      });
+    });
+}
+
 self.addEventListener('sync', function (event) {
-  if (event.tag === 'sync-outbox') {
-    event.waitUntil(procesarOutbox());
+  console.log('[SW-Sync] Evento sync disparado con etiqueta:', event.tag);
+
+  if (event.tag === SYNC_TAG) {
+    event.waitUntil(
+      sincronizarPendientesSW()
+        .catch(function (error) {
+          console.error('[SW-Sync] Falla en sincronización; el navegador reintentará luego:', error);
+          // Relanzar el error indica al navegador que debe reprogramar un reintento automático
+          throw error;
+        })
+    );
   }
 });
-*/

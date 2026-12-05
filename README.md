@@ -12,10 +12,10 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 |---|---|---|
 | **Integrante 1** | Sergio Jhoel Garduño Cruz | Arquitectura base, Cache API e instalabilidad |
 | **Integrante 2** | Jose Eduardo Casarrubias Aleman | Persistencia con IndexedDB y patrón Outbox |
-| **Integrante 3** | | |
+| **Integrante 3** | Diego Adir Mesino Escobar | Sincronización en segundo plano y módulos de hardware |
 | **Integrante 4** | | |
 
-> Los integrantes 3 y 4 completan su nombre y su responsabilidad.
+> El integrante 4 completa su nombre y su responsabilidad.
 
 ---
 
@@ -75,8 +75,23 @@ muestra cuántos registros quedan pendientes en cada cola. La acreditación con
 cámara, la recepción con evidencia y el envío al servidor requieren la integración
 de los módulos correspondientes.
 
-### Integrante 3 — _(por definir)_
-> El integrante 3 elige y documenta aquí su módulo.
+### Integrante 3 — Diego Adir Mesino Escobar
+Sincronización en segundo plano y módulos de hardware ético (100% Vanilla JS, cero `async`/`await`):
+
+- **Background Sync API y `postMessage` (`sw.js` + `js/app.js`)**:
+  - `sw.js` importa `./js/db-helper.js` mediante `importScripts` y atiende el evento `sync` (`tag: 'sync-outbox'`) ejecutando `sincronizarPendientesSW()` dentro de `event.waitUntil(...)` (relanzando errores para reintento automático).
+  - Procesa en paralelo ambos Object Stores (`outbox_accesos` y `outbox_logistica_encuestas`) con `Promise.all()`, actualiza estados a `sincronizado` (o `duplicado_bloqueado` ante `409`) y avisa a las pestañas activas vía `notificarClientesActualizacion()` (`tipo: 'OUTBOX_SINCRONIZADO'`).
+  - Respaldo condicional exclusivo para navegadores sin `SyncManager` (Safari/iOS) mediante `window.addEventListener('online')` → `sincronizarPendientesFallback()`, expuesto en `window.EventLogixSync` (`registrarSync()`, `sincronizarPendientesFallback()`, `soportaBackgroundSync()`).
+  - Soporta tanto API REST simulada en GitHub Pages (verificando red real con sonda `sync_ping` sin caché) como un backend ligero configurable en `APP_CONFIG.api.syncEndpoint` y `SYNC_ENDPOINT` en `sw.js`.
+- **Cámara ética y compresión (`js/camera-helper.js` → `window.EventLogixCamera`)**:
+  - Cero permisos automáticos al arrancar; muestra tarjeta de Pre-Permiso ético (`#permiso-sheet`) antes de invocar `getUserMedia()`.
+  - `iniciarCamara(modo)`, `alternarCamara()` y `detenerCamaraActiva()` alternan limpiamente entre cámara frontal (`user`, RN-03) y trasera (`environment`, RN-05) garantizando siempre la liberación previa del sensor con `track.stop()`.
+  - Compresión en `<canvas>` oculto (RN-06): máx. **600 px** para retratos (`capturarRetrato()`), **800 px** para logística (`capturarEvidenciaLogistica()`), JPEG calidad `0.7`.
+  - Usa `<video id="camera-preview" autoplay playsinline muted>` para compatibilidad con iOS/WebKit.
+- **Geolocalización ética y Plan B (`js/geo-helper.js` → `window.EventLogixGeo`)**:
+  - Incluye `consultarEstadoPermisoGeo()` (protegido para Safari/iOS), `traducirErrorGeolocalizacion(error)`, `evaluarCalidadSenal(precisionMetros)` (`< 30 m` alta / `>= 30 m` aproximada) y `obtenerUbicacionActual()` con reintento adaptativo de baja precisión.
+  - `validarZonaDescarga(puerta)` calcula distancia Haversine respecto a `(latitudRef, longitudRef)`: si supera **100 m** marca `fuera_zona_descarga` (RN-04).
+  - Si `esInteriorSinGPS: true`, el permiso está denegado o ocurre `TIMEOUT` / fallo de señal GPS, activa automáticamente el **Plan B manual** (`#geo-planb-sheet`) solicitando el número de andén/puerta física.
 
 ### Integrante 4 — _(por definir)_
 > El integrante 4 elige y documenta aquí su módulo.
@@ -183,9 +198,9 @@ eventlogix/
 │   ├── config.js           # Constantes y endpoints
 │   ├── ui.js               # Helpers de UI (toast, sheet, chips, rating)
 │   ├── db-helper.js        # Persistencia IndexedDB y colas (módulo de Lalo)
-│   ├── camera-helper.js    # Placeholder (lo implementa I3)
-│   ├── geo-helper.js       # Placeholder (lo implementa I3)
-│   └── app.js              # Registro SW, install prompt, nav (I1)
+│   ├── camera-helper.js    # Cámara frontal/trasera, Pre-Permiso ético y compresión canvas (I3)
+│   ├── geo-helper.js       # GPS Haversine 100 m, Pre-Permiso ético y Plan B manual (I3)
+│   └── app.js              # Registro SW, install prompt, nav (I1), captura (I2), Sync/HW (I3)
 ├── icons/                  # 192 / 512 / maskable / apple-touch
 └── data/                   # API simulada (fixtures JSON)
 ```

@@ -125,7 +125,35 @@
     <section class="view" data-view="tablero" hidden aria-label="Tablero de aforo">
       <!-- Módulo de Lalo: mostrar pendientes locales después de recargar. -->
       <p id="colas-locales" role="status"></p>
-      <div class="sk-metrics" aria-hidden="true">
+
+      <!-- Módulo Integrante 3 (Diego Adir Mesino Escobar): estado de Sync y pruebas de hardware -->
+      <div id="sync-hw-panel" class="card stack mt-16">
+        <div class="row">
+          <span class="field-label grow">Sincronización y Hardware</span>
+          <span id="sync-mode-chip" class="chip chip-sync">Verificando...</span>
+        </div>
+        <p id="sync-status-msg" class="result-sub">Sin sincronizaciones recientes.</p>
+        <div class="row">
+          <button id="btn-sync-now" class="btn btn-secondary btn-sm grow" type="button">Sincronizar colas</button>
+          <button id="btn-test-cam-user" class="btn btn-ghost btn-sm" type="button">Cámara frontal</button>
+          <button id="btn-test-cam-env" class="btn btn-ghost btn-sm" type="button">Cámara trasera</button>
+        </div>
+        <div class="row">
+          <button id="btn-test-geo-ext" class="btn btn-ghost btn-sm grow" type="button">GPS muelle exterior</button>
+          <button id="btn-test-geo-int" class="btn btn-ghost btn-sm grow" type="button">Andén interior (Plan B)</button>
+        </div>
+        <div id="hw-preview-box" class="result-card" hidden>
+          <div id="hw-preview-media" class="result-media" hidden>
+            <img id="hw-preview-img" alt="Vista previa capturada" />
+          </div>
+          <div class="result-body">
+            <p id="hw-preview-title" class="result-title"></p>
+            <p id="hw-preview-sub" class="result-sub"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="sk-metrics mt-16" aria-hidden="true">
         <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
         <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
       </div>
@@ -182,6 +210,59 @@
         <li>Confirma con <strong>Agregar</strong>.</li>
       </ol>
       <button id="ios-close" class="btn btn-primary btn-block" type="button">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Integrante 3: Tarjeta de Pre-Permiso ético (Cámara / GPS) -->
+  <div id="permiso-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet stack" role="dialog" aria-modal="true" aria-labelledby="permiso-title">
+      <h2 id="permiso-title">Solicitud de permiso</h2>
+      <p id="permiso-desc" class="result-sub"></p>
+      <div class="alert alert-info">
+        <span id="permiso-nota">El sensor solo se activa mientras confirmas la operación y se libera al terminar.</span>
+      </div>
+      <div class="row">
+        <button id="permiso-cancel" class="btn btn-ghost grow" type="button">Cancelar</button>
+        <button id="permiso-accept" class="btn btn-primary grow" type="button">Permitir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Integrante 3: Modal de cámara (frontal/trasera + compresión en canvas) -->
+  <div id="camera-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet stack" role="dialog" aria-modal="true" aria-labelledby="camera-sheet-title">
+      <div class="row">
+        <h2 id="camera-sheet-title" class="grow">Capturar fotografía</h2>
+        <span id="camera-mode-chip" class="chip chip-info">Frontal</span>
+      </div>
+      <div id="camera-frame" class="camera-frame">
+        <div class="camera-overlay" aria-hidden="true"></div>
+      </div>
+      <p id="camera-sheet-hint" class="result-sub"></p>
+      <div class="camera-actions">
+        <button id="camera-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+        <button id="camera-switch" class="btn btn-secondary" type="button">Voltear</button>
+        <button id="camera-capture" class="btn btn-primary grow" type="button">Capturar</button>
+      </div>
+      <canvas id="camera-canvas" hidden></canvas>
+    </div>
+  </div>
+
+  <!-- Integrante 3: Plan B manual para muelles interiores o sin GPS (RN-04) -->
+  <div id="geo-planb-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet stack" role="dialog" aria-modal="true" aria-labelledby="geo-planb-title">
+      <h2 id="geo-planb-title">Plan B: Ubicación manual</h2>
+      <p id="geo-planb-reason" class="result-sub"></p>
+      <form id="geo-planb-form" class="stack">
+        <label class="field">
+          <span class="field-label">Número de andén o puerta física</span>
+          <input id="geo-planb-input" class="input" name="anden" type="text" placeholder="Ej. Andén 2 / Puerta Sur" required />
+        </label>
+        <div class="row">
+          <button id="geo-planb-cancel" class="btn btn-ghost grow" type="button">Cancelar</button>
+          <button class="btn btn-primary grow" type="submit">Confirmar andén</button>
+        </div>
+      </form>
     </div>
   </div>
 

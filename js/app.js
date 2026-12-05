@@ -256,15 +256,24 @@
   }
 
   // Módulo de Lalo: las pantallas confirman el guardado al completar la transacción.
+  // Integrante 3: se conecta el disparo de Background Sync / respaldo online tras encolar.
+  function refrescarColasLocales() {
+    var db = window.EventLogixDB;
+    var el = $('#colas-locales');
+    if (!db || !el) return Promise.resolve();
+    return db.obtenerPendientes().then(function (p) {
+      el.textContent = 'Pendientes en este dispositivo · Accesos: ' +
+        p.accesos.length + ' · Logística y encuestas: ' + p.logisticaEncuestas.length;
+      return p;
+    }).catch(function () {
+      el.textContent = 'No se pudieron leer las colas.';
+    });
+  }
+
   function conectarCapturaLocal() {
     var db = window.EventLogixDB;
-    function refrescar() {
-      db.obtenerPendientes().then(function (p) {
-        $('#colas-locales').textContent = 'Pendientes en este dispositivo · Accesos: ' +
-          p.accesos.length + ' · Logística y encuestas: ' + p.logisticaEncuestas.length;
-      }).catch(function () { $('#colas-locales').textContent = 'No se pudieron leer las colas.'; });
-    }
     function conectar(form, guardar) {
+      if (!form) return;
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         var boton = form.querySelector('button');
@@ -273,7 +282,11 @@
         Promise.resolve().then(function () { return guardar(form.elements); }).then(function () {
           form.reset();
           form.querySelector('output').textContent = 'Guardado en este dispositivo. Pendiente de sincronizar.';
-          refrescar();
+          return refrescarColasLocales().then(function () {
+            if (window.EventLogixSync) {
+              return window.EventLogixSync.registrarSync().catch(function () {});
+            }
+          });
         }).catch(function (error) {
           form.querySelector('output').textContent = error.message;
         }).then(function () { boton.disabled = false; });
@@ -286,7 +299,282 @@
       return db.encolar(db.STORES.LOGISTICA, { folioRegistro: crypto.randomUUID(),
         tipoRegistro: 'encuesta_salida', calificacionEstrellas: Number(campos.estrellas.value) });
     });
-    refrescar();
+    refrescarColasLocales();
+  }
+
+  /* ================================================================ */
+  /* Integrante 3 (Diego Adir Mesino Escobar):                        */
+  /* Background Sync, postMessage, respaldo Safari/iOS y pruebas HW   */
+  /* ================================================================ */
+  var syncEnCurso = false;
+
+  function soportaBackgroundSync() {
+    return ('serviceWorker' in navigator) && ('SyncManager' in window);
+  }
+
+  function actualizarEstadoSyncUI(resumen) {
+    var msgEl = $('#sync-status-msg');
+    if (msgEl && resumen) {
+      var hora = new Date(resumen.timestamp || Date.now()).toLocaleTimeString();
+      var via = resumen.origen === 'background-sync' ? 'Background Sync' : 'Respaldo online';
+      msgEl.textContent = 'Última sincronización (' + via + ' · ' + hora + '): ' +
+        resumen.accesos + ' accesos y ' + resumen.logisticaEncuestas + ' logística/encuestas.';
+    }
+    refrescarColasLocales();
+  }
+
+  function verificarRedOEnviarCliente(store, registro) {
+    var api = (window.APP_CONFIG && window.APP_CONFIG.api) || {};
+    var syncCfg = (window.APP_CONFIG && window.APP_CONFIG.sync) || {};
+    var endpoint = api.syncEndpoint || null;
+
+    if (endpoint) {
+      return fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ store: store, payload: registro })
+      }).then(function (response) {
+        if (response.status === 409) return 'duplicado_bloqueado';
+        if (!response.ok) throw new Error('HTTP ' + response.status + ' al sincronizar ' + store);
+        return 'sincronizado';
+      });
+    }
+
+    var pingUrl = (syncCfg.pingUrl || './manifest.json') + '?sync_ping=' + Date.now();
+    return fetch(pingUrl, { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('Sin conexión real al servidor.');
+      return 'sincronizado';
+    });
+  }
+
+  function sincronizarPendientesFallback(origen) {
+    if (syncEnCurso) return Promise.resolve({ total: 0, omitido: true });
+    if (!navigator.onLine) return Promise.reject(new Error('Sin conexión a internet.'));
+    if (!window.EventLogixDB) return Promise.reject(new Error('EventLogixDB no disponible.'));
+
+    console.log('[App] Conexión detectada. Ejecutando sincronización de respaldo...');
+    syncEnCurso = true;
+    var db = window.EventLogixDB;
+    var STORES = db.STORES;
+
+    return db.obtenerPendientes().then(function (pendientes) {
+      var accesos = pendientes.accesos || [];
+      var logistica = pendientes.logisticaEncuestas || [];
+
+      if (accesos.length === 0 && logistica.length === 0) {
+        return {
+          origen: origen || 'online-fallback',
+          accesos: 0,
+          logisticaEncuestas: 0,
+          total: 0,
+          timestamp: Date.now()
+        };
+      }
+
+      var promesasAccesos = accesos.map(function (item) {
+        return verificarRedOEnviarCliente(STORES.ACCESOS, item).then(function (estadoFinal) {
+          return db.actualizarEstado(STORES.ACCESOS, item.folioCheckIn, estadoFinal);
+        });
+      });
+
+      var promesasLogistica = logistica.map(function (item) {
+        return verificarRedOEnviarCliente(STORES.LOGISTICA, item).then(function (estadoFinal) {
+          return db.actualizarEstado(STORES.LOGISTICA, item.folioRegistro, estadoFinal);
+        });
+      });
+
+      return Promise.all([
+        Promise.all(promesasAccesos),
+        Promise.all(promesasLogistica)
+      ]).then(function (res) {
+        var resumen = {
+          tipo: 'OUTBOX_SINCRONIZADO',
+          origen: origen || 'online-fallback',
+          accesos: res[0].length,
+          logisticaEncuestas: res[1].length,
+          total: res[0].length + res[1].length,
+          timestamp: Date.now()
+        };
+        actualizarEstadoSyncUI(resumen);
+        if (window.UI && typeof window.UI.toast === 'function') {
+          window.UI.toast('Sincronizados ' + resumen.total + ' registro(s) pendientes.');
+        }
+        return resumen;
+      });
+    }).finally(function () {
+      syncEnCurso = false;
+    });
+  }
+
+  function registrarSync() {
+    var syncCfg = (window.APP_CONFIG && window.APP_CONFIG.sync) || {};
+    var tag = syncCfg.tag || 'sync-outbox';
+
+    if (soportaBackgroundSync()) {
+      return navigator.serviceWorker.ready.then(function (swReg) {
+        console.log('[App] Registrando tarea de sync en SW:', tag);
+        return swReg.sync.register(tag);
+      }).catch(function () {
+        if (navigator.onLine) return sincronizarPendientesFallback('online-fallback');
+      });
+    }
+
+    // Navegadores sin SyncManager (Safari/iOS): sincronizar si hay red o esperar evento online
+    if (navigator.onLine) {
+      return sincronizarPendientesFallback('safari-online-fallback');
+    }
+    return Promise.resolve({ diferidoParaOnline: true });
+  }
+
+  function setupSyncAndHardware() {
+    var modeChip = $('#sync-mode-chip');
+    var soportaSync = soportaBackgroundSync();
+
+    if (modeChip && window.UI && typeof window.UI.setChip === 'function') {
+      window.UI.setChip(
+        modeChip,
+        soportaSync ? 'ok' : 'warn',
+        soportaSync ? 'Background Sync' : 'Respaldo online (iOS)'
+      );
+    }
+
+    // Cuando el SW termina de sincronizar en segundo plano, actualizamos la vista
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function (evento) {
+        var data = evento.data;
+        if (!data || data.tipo !== 'OUTBOX_SINCRONIZADO') return;
+        actualizarEstadoSyncUI(data);
+        if (window.UI && typeof window.UI.toast === 'function' && data.total > 0) {
+          window.UI.toast('Sync en segundo plano: ' + data.total + ' registro(s) enviados.');
+        }
+      });
+    }
+
+    // Solo ejecutamos fallback si el navegador no tiene Background Sync (Safari/iOS)
+    window.addEventListener('online', function () {
+      if (!('SyncManager' in window)) {
+        sincronizarPendientesFallback('safari-online-fallback').catch(function (error) {
+          console.error('[App] Error al sincronizar pendientes fallback:', error);
+        });
+      }
+    });
+
+    // Controles de verificación del módulo de Integrante 3 (Tablero)
+    var previewBox = $('#hw-preview-box');
+    var previewMedia = $('#hw-preview-media');
+    var previewImg = $('#hw-preview-img');
+    var previewTitle = $('#hw-preview-title');
+    var previewSub = $('#hw-preview-sub');
+
+    function mostrarResultadoHW(titulo, subtitulo, imagenBase64) {
+      if (!previewBox) return;
+      previewBox.hidden = false;
+      if (previewTitle) previewTitle.textContent = titulo;
+      if (previewSub) previewSub.textContent = subtitulo;
+      if (previewMedia && previewImg) {
+        if (imagenBase64) {
+          previewImg.src = imagenBase64;
+          previewMedia.hidden = false;
+        } else {
+          previewImg.removeAttribute('src');
+          previewMedia.hidden = true;
+        }
+      }
+    }
+
+    var btnSync = $('#btn-sync-now');
+    if (btnSync) {
+      btnSync.addEventListener('click', function () {
+        btnSync.disabled = true;
+        var accion = navigator.onLine
+          ? sincronizarPendientesFallback('manual')
+          : registrarSync();
+        Promise.resolve(accion).then(function (res) {
+          if (res && res.total === 0) {
+            if (window.UI) window.UI.toast('No hay registros pendientes por sincronizar.');
+          } else if (res && res.diferidoParaOnline) {
+            if (window.UI) window.UI.toast('Sin red: se sincronizará al recuperar conexión.');
+          }
+        }).catch(function (err) {
+          if (window.UI) window.UI.toast(err.message || 'Sin conexión: pendiente para sincronizar.');
+        }).finally(function () {
+          btnSync.disabled = false;
+        });
+      });
+    }
+
+    var btnCamUser = $('#btn-test-cam-user');
+    if (btnCamUser && window.EventLogixCamera) {
+      btnCamUser.addEventListener('click', function () {
+        window.EventLogixCamera.capturarRetrato().then(function (foto) {
+          var kb = (foto.bytesApprox / 1024).toFixed(1);
+          mostrarResultadoHW(
+            'Retrato capturado (' + foto.facingMode + ')',
+            foto.width + '×' + foto.height + ' px · JPEG ~' + kb + ' KB',
+            foto.base64
+          );
+        }).catch(function (err) {
+          if (window.UI) window.UI.toast(err.message);
+        });
+      });
+    }
+
+    var btnCamEnv = $('#btn-test-cam-env');
+    if (btnCamEnv && window.EventLogixCamera) {
+      btnCamEnv.addEventListener('click', function () {
+        window.EventLogixCamera.capturarEvidenciaLogistica().then(function (foto) {
+          var kb = (foto.bytesApprox / 1024).toFixed(1);
+          mostrarResultadoHW(
+            'Evidencia logística (' + foto.facingMode + ')',
+            foto.width + '×' + foto.height + ' px · JPEG ~' + kb + ' KB',
+            foto.base64
+          );
+        }).catch(function (err) {
+          if (window.UI) window.UI.toast(err.message);
+        });
+      });
+    }
+
+    function probarPuerta(indice) {
+      if (!window.EventLogixDB || !window.EventLogixGeo) return;
+      window.EventLogixDB.obtenerEventoConSalas('EVT-2026-001').then(function (evento) {
+        var puerta = (evento && evento.puertasAcceso && evento.puertasAcceso[indice]) || null;
+        return window.EventLogixGeo.validarZonaDescarga(puerta);
+      }).then(function (res) {
+        if (res.metodo === 'manual') {
+          mostrarResultadoHW(
+            'Plan B manual · ' + res.andenManual,
+            'Estado: ' + res.estatusZona + ' (' + res.motivoPlanB + ')',
+            null
+          );
+        } else {
+          mostrarResultadoHW(
+            'GPS validado · ' + res.estatusZona,
+            'Distancia: ' + res.distanciaMetros + ' m · ' + res.calidadSenal +
+              ' (±' + res.coordenadasPuerta.precisionMetros + ' m)',
+            null
+          );
+        }
+      }).catch(function (err) {
+        if (window.UI) window.UI.toast(err.message);
+      });
+    }
+
+    var btnGeoExt = $('#btn-test-geo-ext');
+    if (btnGeoExt) {
+      btnGeoExt.addEventListener('click', function () { probarPuerta(0); });
+    }
+
+    var btnGeoInt = $('#btn-test-geo-int');
+    if (btnGeoInt) {
+      btnGeoInt.addEventListener('click', function () { probarPuerta(1); });
+    }
+
+    window.EventLogixSync = Object.freeze({
+      soportaBackgroundSync: soportaBackgroundSync,
+      registrarSync: registrarSync,
+      sincronizarPendientesFallback: sincronizarPendientesFallback
+    });
   }
 
   /* ================================================================ */
@@ -355,6 +643,8 @@
 
     setupSplash();
     setupNav();
+    // Integrante 3: configurar Background Sync, postMessage, respaldo Safari y pruebas HW.
+    setupSyncAndHardware();
     // Módulo de Lalo: conectar los formularios con las colas locales.
     conectarCapturaLocal();
     setupNetwork();
