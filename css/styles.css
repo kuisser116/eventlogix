@@ -339,6 +339,14 @@ body {
   white-space: nowrap;
 }
 
+/* Preview de cámara (lo muestra camera-helper.js del Integrante 3) -- */
+.camera-video {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: #000;
+}
+
 /* Responsive ------------------------------------------------------- */
 @media (min-width: 640px) {
   .shell { padding-top: 44px; }

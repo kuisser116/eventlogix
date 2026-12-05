@@ -60,6 +60,17 @@ Arquitectura base, Cache API e instalabilidad:
 | **RegistroAcceso** | `folioCheckIn`, `folioBoleto`, `idSala`, `timestampIngreso`, `fotoGafeteBase64`, `metodoValidacion`, `estatusSync` | IndexedDB (`outbox_accesos`) |
 | **EntregaLogisticaYEvaluacion** | `folioRegistro`, `tipoRegistro`, `idProveedor`, `cantidadRecibida`, `condicionEntrega`, `coordenadasPuerta`, `evidenciaFotoBase64`, `calificacionEstrellas`, `estatusSync` | IndexedDB (`outbox_logistica_encuestas`) |
 
+### Esquema de Object Stores (IndexedDB)
+
+| Object Store | keyPath | Índices |
+|---|---|---|
+| `padron_asistentes` | `folioBoleto` | `nombreCompleto`, `tipoPase`, `yaIngreso` |
+| `proveedores_logistica` | `idProveedor` | `empresa`, `horaPactada` |
+| `outbox_accesos` | `folioCheckIn` | `folioBoleto`, `idSala`, `estatusSync` |
+| `outbox_logistica_encuestas` | `folioRegistro` | `tipoRegistro`, `idProveedor`, `estatusSync` |
+
+Estados de sincronización: `pendiente`, `sincronizado`, `duplicado_bloqueado`.
+
 ---
 
 ## Reglas de negocio (RN-01 a RN-07)
@@ -74,6 +85,52 @@ Arquitectura base, Cache API e instalabilidad:
 
 ---
 
+## Estrategias de caché e instalabilidad (Service Worker)
+
+### App Shell — Cache First
+Se precarga en `SHELL_CACHE`: `index.html`, `manifest.json`, CSS, fuentes, iconos y módulos JS (`config.js`, `db-helper.js`, `camera-helper.js`, `geo-helper.js`, `app.js`).
+
+### Datos del evento — Cache First con TTL
+`agenda`, `salas`, `proveedores` y `padrón` se guardan en `DATA_CACHE` con sello de tiempo `x-sw-timestamp`:
+
+| Recurso | TTL |
+|---|---|
+| Agenda | 24 h |
+| Salas | 24 h |
+| Proveedores | 24 h |
+| Padrón de asistentes | 12 h |
+
+Si el dato caduca, va a red; si no hay red, sirve la copia anterior. El **padrón se precarga al instalar** para validar en puerta aunque no haya internet.
+
+### Reportes / tablero — Network First con fallback
+Intenta la red primero; si falla, sirve la copia cacheada. La caché dinámica está limitada a **30 registros** con **expulsión FIFO**.
+
+### Gestión de cuotas
+Se consulta `navigator.storage.estimate()` para vigilar el uso y se recorta la caché de métricas con FIFO.
+
+### Instalabilidad
+- `manifest.json` con `display: standalone`, `start_url: ./index.html`, `scope: ./` e iconos exactos **192×192 y 512×512**.
+- Botón propio con `beforeinstallprompt` (Android/Chrome).
+- Guía manual en iOS/Safari (Compartir → Agregar a inicio), `apple-touch-icon` y `<video autoplay playsinline muted>` para la cámara.
+
+---
+
+## Cumplimiento — Integrante 1
+
+- [x] App Shell ágil (HTML, CSS, JS, navegación entre vistas).
+- [x] `manifest.json` completo (`standalone`, `start_url`, `scope`, iconos 192/512).
+- [x] `beforeinstallprompt` → botón de instalación propio.
+- [x] Detección iOS + instrucciones manuales + `apple-touch-icon`.
+- [x] `<video>` de cámara con `autoplay playsinline muted`.
+- [x] Cache First del App Shell con precache de CSS, fuentes, iconos y módulos JS.
+- [x] Cache First + TTL para agenda, salas, proveedores y padrón (`x-sw-timestamp`).
+- [x] Network First + fallback para métricas, con FIFO de 30 registros.
+- [x] Gestión de cuotas con `storage.estimate()`.
+- [x] Rutas relativas y despliegue en GitHub Pages.
+- [x] 100% Vanilla y cero `async/await`.
+
+---
+
 ## Estructura del proyecto
 
 ```
@@ -83,10 +140,13 @@ eventlogix/
 ├── sw.js                   # Service Worker: cache strategies (I1)
 ├── css/
 │   ├── fonts.css           # @font-face self-hosted (offline)
-│   └── styles.css          # Sistema visual (atardecer / Alto's style)
+│   └── styles.css          # Sistema visual minimalista
 ├── fonts/                  # Bungee, Press Start 2P, Barlow, Barlow Condensed (woff2)
 ├── js/
 │   ├── config.js           # Constantes y endpoints
+│   ├── db-helper.js        # Placeholder (lo implementa I2)
+│   ├── camera-helper.js    # Placeholder (lo implementa I3)
+│   ├── geo-helper.js       # Placeholder (lo implementa I3)
 │   └── app.js              # Registro SW, install prompt, nav (I1)
 ├── icons/                  # 192 / 512 / maskable / apple-touch
 └── data/                   # API simulada (fixtures JSON)

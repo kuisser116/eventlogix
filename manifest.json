@@ -8,12 +8,19 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "prefer_related_applications": false,
-  "background_color": "#0b1220",
-  "theme_color": "#0f766e",
-  "categories": ["productivity", "business", "utilities"],
+  "background_color": "#fbf6f3",
+  "theme_color": "#7c3f74",
+  "categories": [
+    "productivity",
+    "business",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "./icons/icon-192.png",

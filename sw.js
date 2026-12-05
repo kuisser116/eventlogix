@@ -7,7 +7,7 @@
  *  - Cero async/await: todo con new Promise(), .then() y .catch().
  * ===================================================================== */
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
@@ -21,6 +21,9 @@ const PRECACHE_ASSETS = [
   './css/styles.css',
   './css/fonts.css',
   './js/config.js',
+  './js/db-helper.js',
+  './js/camera-helper.js',
+  './js/geo-helper.js',
   './js/app.js',
   './fonts/Barlow-400-normal.woff2',
   './fonts/Barlow-500-normal.woff2',
@@ -35,12 +38,15 @@ const PRECACHE_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/apple-touch-icon.png'
+];
+
+// Datos base que se precargan con TTL en la caché de datos
+const CORE_DATA = [
   './data/agenda.json',
   './data/salas.json',
   './data/proveedores.json',
-  './data/asistentes.json',
-  './data/metrics.json'
+  './data/asistentes.json'
 ];
 
 // TTL por tipo de dato dinámico (ms)
@@ -174,12 +180,22 @@ function networkFirst(request, cacheName, limit) {
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then(function (cache) {
-      // Precarga tolerante: si un asset falla, el resto igual se guarda
-      return Promise.all(PRECACHE_ASSETS.map(function (asset) {
-        return cache.add(asset).catch(function () { return null; });
-      }));
-    }).then(function () {
+    Promise.all([
+      // 1) App Shell: HTML, CSS, fuentes, iconos y módulos JS
+      caches.open(SHELL_CACHE).then(function (cache) {
+        return Promise.all(PRECACHE_ASSETS.map(function (asset) {
+          return cache.add(asset).catch(function () { return null; });
+        }));
+      }),
+      // 2) Datos base: padrón, salas, proveedores y agenda → DATA_CACHE con sello TTL
+      caches.open(DATA_CACHE).then(function (cache) {
+        return Promise.all(CORE_DATA.map(function (url) {
+          return fetch(url).then(function (response) {
+            return safePut(cache, url, response);
+          }).catch(function () { return null; });
+        }));
+      })
+    ]).then(function () {
       return self.skipWaiting();
     })
   );

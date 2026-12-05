@@ -133,6 +133,10 @@
     </section>
   </main>
 
+  <!-- Preview de cámara (lo usa camera-helper.js del Integrante 3).
+       Atributos autoplay / playsinline / muted requeridos por iOS/WebKit. -->
+  <video id="camera-preview" class="camera-video" autoplay playsinline muted hidden aria-hidden="true"></video>
+
   <!-- Dock de navegación (solo íconos) -->
   <nav class="dock" aria-label="Navegación principal">
     <button class="dock-item is-active" type="button" data-target="puerta" aria-label="Puerta" title="Puerta" aria-current="page">
@@ -184,6 +188,9 @@
 
   <!-- Módulos compartidos (los cargan los otros integrantes) -->
   <script src="./js/config.js" defer></script>
+  <script src="./js/db-helper.js" defer></script>
+  <script src="./js/camera-helper.js" defer></script>
+  <script src="./js/geo-helper.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
 </html>
