@@ -15,7 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="EventLogix" />
   <meta name="mobile-web-app-capable" content="yes" />
 
-  <!-- Estilos (relativos) -->
+  <!-- Fuentes + estilos (relativos, self-hosted para offline) -->
+  <link rel="stylesheet" href="./css/fonts.css" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
@@ -24,10 +25,10 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 7l9-4 9 4-9 4-9-4z"/>
-          <path d="M3 7v10l9 4 9-4V7"/>
-          <path d="M12 11v10"/>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="9" r="3.6"/>
+          <path d="M2 20l5.5-6 4 4.2 3-3.2L22 20"/>
+          <path d="M2 20h20"/>
         </svg>
       </span>
       <span class="brand-text">
@@ -199,6 +200,28 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden>
     <span id="toast-text">Hay una nueva versión disponible.</span>
     <button id="toast-action" class="toast-btn" type="button">Actualizar</button>
+  </div>
+
+  <!-- Paisaje de montañas (decorativo, estilo atardecer) -->
+  <div class="landscape" aria-hidden="true">
+    <svg viewBox="0 0 800 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path fill="#7a589a" opacity="0.42" d="M0,200 L70,150 L120,178 L180,118 L250,168 L320,128 L390,172 L455,132 L520,172 L590,126 L660,170 L720,140 L800,178 L800,260 L0,260 Z"/>
+      <path fill="#43285f" opacity="0.85" d="M0,232 L90,192 L150,214 L220,160 L290,206 L360,176 L430,214 L510,170 L580,210 L655,178 L730,214 L800,186 L800,260 L0,260 Z"/>
+      <g fill="#3a2357">
+        <rect x="392" y="150" width="16" height="62"/>
+        <polygon points="392,150 400,132 408,150"/>
+        <rect x="372" y="168" width="10" height="44"/>
+        <polygon points="372,168 377,156 382,168"/>
+        <rect x="418" y="168" width="10" height="44"/>
+        <polygon points="418,168 423,156 428,168"/>
+      </g>
+      <path fill="#28153c" d="M0,260 L0,244 L110,218 L190,238 L280,208 L360,236 L450,212 L540,240 L630,216 L720,240 L800,222 L800,260 Z"/>
+      <g stroke="#3a2357" stroke-width="2" fill="none" opacity="0.55" stroke-linecap="round">
+        <path d="M470,120 q6,-6 12,0 q6,-6 12,0"/>
+        <path d="M506,110 q5,-5 10,0 q5,-5 10,0"/>
+        <path d="M546,128 q5,-5 10,0 q5,-5 10,0"/>
+      </g>
+    </svg>
   </div>
 
   <!-- Módulos compartidos (los cargan los otros integrantes) -->

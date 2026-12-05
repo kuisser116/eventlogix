@@ -7,7 +7,7 @@
  *  - Cero async/await: todo con new Promise(), .then() y .catch().
  * ===================================================================== */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
@@ -19,8 +19,19 @@ const PRECACHE_ASSETS = [
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './css/fonts.css',
   './js/config.js',
   './js/app.js',
+  './fonts/Barlow-400-normal.woff2',
+  './fonts/Barlow-500-normal.woff2',
+  './fonts/Barlow-600-normal.woff2',
+  './fonts/Barlow-700-normal.woff2',
+  './fonts/BarlowCondensed-300-normal.woff2',
+  './fonts/BarlowCondensed-400-normal.woff2',
+  './fonts/BarlowCondensed-500-normal.woff2',
+  './fonts/BarlowCondensed-600-normal.woff2',
+  './fonts/Bungee-400-normal.woff2',
+  './fonts/PressStart2P-400-normal.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

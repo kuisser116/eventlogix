@@ -8,14 +8,14 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 
 ## Equipo
 
-| Integrante | Responsabilidad |
-|---|---|
-| **Integrante 1** — Sergio Jhoel Garduño Cruz | Arquitectura base, Cache API e instalabilidad |
-| **Integrante 2** — Diego Adir Mesino Escobar | Motor de persistencia (IndexedDB + Outbox) |
-| **Integrante 3** — José Eduardo Casarrubias Alemán | Sincronización en segundo plano y módulos de hardware |
-| **Integrante 4** — Miguel Ángel Sánchez Pérez | Lógica de negocio, anti-duplicidad y tablero de aforo |
+| Integrante | Nombre | Responsabilidad |
+|---|---|---|
+| **Integrante 1** | Sergio Jhoel Garduño Cruz | Arquitectura base, Cache API e instalabilidad |
+| **Integrante 2** | | |
+| **Integrante 3** | | |
+| **Integrante 4** | | |
 
-> _Ajusta los nombres a su módulo si el reparto del equipo fue distinto._
+> Los integrantes 2, 3 y 4 completan su nombre y su responsabilidad.
 
 ---
 
@@ -29,7 +29,8 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 
 ## Módulos y reparto
 
-### Integrante 1 — Arquitectura base, Cache API e instalabilidad
+### Integrante 1 — Sergio Jhoel Garduño Cruz
+Arquitectura base, Cache API e instalabilidad:
 - App Shell ágil para operación en puerta.
 - `manifest.json` completo (`display: standalone`, `start_url: ./index.html`, `scope: ./`, iconos 192/512) + guía manual para iOS.
 - Estrategias de caché diferenciadas:
@@ -38,18 +39,14 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 - Gestión de cuotas con expulsión **FIFO** (30 registros para métricas).
 - Captura de `beforeinstallprompt` para botón de instalación propio en Android/Chrome.
 
-### Integrante 2 — Motor de persistencia
-- Mini-wrapper promisificado de IndexedDB con Object Stores: `padron_asistentes`, `proveedores_logistica`, `outbox_accesos`, `outbox_logistica_encuestas`.
-- Control transaccional (`onupgradeneeded`, `tx.oncomplete`, `tx.onerror`) con estados `pendiente`, `sincronizado`, `duplicado_bloqueado`.
+### Integrante 2 — _(por definir)_
+> El integrante 2 elige y documenta aquí su módulo.
 
-### Integrante 3 — Sincronización y hardware
-- Background Sync API (`sync` en `sw.js`), notificación a la interfaz con `postMessage`, respaldo `window.addEventListener('online')` para Safari/iOS.
-- `camera-helper.js` (cámara frontal para gafete, trasera para evidencia, con Pre-Permiso ético y `track.stop()`).
-- `geo-helper.js` (validación de puerta/muelle de descarga).
+### Integrante 3 — _(por definir)_
+> El integrante 3 elige y documenta aquí su módulo.
 
-### Integrante 4 — Lógica de negocio y tablero
-- RN-01 a RN-07: doble check-in, aforo por sala, cupo, entregas de proveedores.
-- Tablero resumen de aforo real y satisfacción del evento.
+### Integrante 4 — _(por definir)_
+> El integrante 4 elige y documenta aquí su módulo.
 
 ---
 
@@ -85,13 +82,18 @@ eventlogix/
 ├── manifest.json           # Instalabilidad
 ├── sw.js                   # Service Worker: cache strategies (I1)
 ├── css/
-│   └── styles.css
+│   ├── fonts.css           # @font-face self-hosted (offline)
+│   └── styles.css          # Sistema visual (atardecer / Alto's style)
+├── fonts/                  # Bungee, Press Start 2P, Barlow, Barlow Condensed (woff2)
 ├── js/
 │   ├── config.js           # Constantes y endpoints
 │   └── app.js              # Registro SW, install prompt, nav (I1)
 ├── icons/                  # 192 / 512 / maskable / apple-touch
 └── data/                   # API simulada (fixtures JSON)
 ```
+
+### Diseño
+La interfaz usa un estilo "atardecer" inspirado en *Alto's Odyssey*: degradado violeta → rosa → durazno, siluetas de montañas, y tipografía display (Bungee), pixel (Press Start 2P) y condensed (Barlow Condensed). Todas las fuentes son **self-hosted** para que se vean igual sin conexión; no se carga nada desde CDNs.
 
 ---
 
