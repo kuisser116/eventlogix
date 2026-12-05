@@ -156,11 +156,14 @@
 
     function render() {
       var online = navigator.onLine;
+      var text = online ? 'En línea' : 'Sin conexión';
       if (badge) {
         badge.classList.toggle('is-online', online);
         badge.classList.toggle('is-offline', !online);
+        badge.setAttribute('aria-label', text);
+        badge.setAttribute('title', text);
       }
-      if (label) label.textContent = online ? 'En línea' : 'Sin red';
+      if (label) label.textContent = text;
       if (banner) banner.hidden = online;
       if (statNet) {
         statNet.textContent = online ? 'Conectada' : 'Offline';
