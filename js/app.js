@@ -261,6 +261,33 @@
   }
 
   /* ================================================================ */
+  /* Splash / pantalla de carga                                        */
+  /* ================================================================ */
+  function setupSplash() {
+    var splash = document.getElementById('splash');
+    if (!splash) return;
+
+    var MIN = 850;
+    var start = (window.performance && performance.now) ? performance.now() : Date.now();
+    var done = false;
+    var fallback = setTimeout(hide, 2600);
+
+    function hide() {
+      if (done) return;
+      done = true;
+      clearTimeout(fallback);
+      var elapsed = ((window.performance && performance.now) ? performance.now() : Date.now()) - start;
+      var wait = Math.max(0, MIN - elapsed);
+      setTimeout(function () {
+        splash.classList.add('is-hidden');
+      }, wait);
+    }
+
+    if (document.readyState === 'complete') hide();
+    else window.addEventListener('load', hide);
+  }
+
+  /* ================================================================ */
   /* Arranque                                                          */
   /* ================================================================ */
   function init() {
@@ -270,6 +297,7 @@
     if (sheet) sheet.hidden = true;
     if (toast) toast.hidden = true;
 
+    setupSplash();
     setupNav();
     setupNetwork();
     setupInstall();

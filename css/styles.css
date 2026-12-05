@@ -60,6 +60,64 @@ body {
   border: 0;
 }
 
+/* Splash / pantalla de carga (solo CSS) ---------------------------- */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background:
+    radial-gradient(70% 45% at 50% 38%, rgba(255, 244, 236, 0.9) 0%, rgba(244, 210, 220, 0.35) 42%, rgba(251, 246, 243, 0) 70%),
+    linear-gradient(180deg, #f7edf2 0%, var(--bg) 60%);
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+  animation: splash-auto-hide 0.45s ease 2.9s forwards;
+}
+.splash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.splash-logo { position: relative; width: 88px; height: 88px; display: grid; place-items: center; }
+
+.splash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(124, 63, 116, 0.14);
+  border-top-color: #8a4a83;
+  animation: spin 0.9s linear infinite;
+}
+
+.splash-mark {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: 'Bungee', sans-serif;
+  font-size: 28px;
+  color: #fff6fb;
+  background: linear-gradient(150deg, #8a4a83, #b0577f);
+  box-shadow: 0 18px 34px -18px rgba(138, 74, 131, 0.8);
+  animation: splash-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.splash-name {
+  font-family: 'Bungee', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 1;
+  animation: splash-fade 0.5s 0.2s ease both;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes splash-pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-auto-hide { to { opacity: 0; visibility: hidden; } }
+
 /* Appbar ---------------------------------------------------------- */
 .appbar {
   position: sticky;

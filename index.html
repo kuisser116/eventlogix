@@ -22,6 +22,15 @@
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
+  <!-- Pantalla de carga inicial (solo CSS, sin librerías) -->
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-logo">
+      <span class="splash-ring" aria-hidden="true"></span>
+      <span class="splash-mark">E</span>
+    </div>
+    <span class="splash-name">EventLogix</span>
+  </div>
+
   <header class="appbar">
     <a class="brand" href="./index.html" aria-label="EventLogix, inicio">
       <span class="brand-name">EventLogix</span>
@@ -141,8 +150,11 @@
   <nav class="dock" aria-label="Navegación principal">
     <button class="dock-item is-active" type="button" data-target="puerta" aria-label="Puerta" title="Puerta" aria-current="page">
       <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M13 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/>
-        <path d="M10 12h9"/><path d="M15 9l4 3-4 3"/>
+        <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+        <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+        <path d="M20 16v2a2 2 0 0 1-2 2h-2"/>
+        <path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+        <path d="M4 12h16"/>
       </svg>
     </button>
     <button class="dock-item" type="button" data-target="logistica" aria-label="Logística" title="Logística">
