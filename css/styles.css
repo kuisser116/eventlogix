@@ -24,6 +24,9 @@
 
 * { box-sizing: border-box; }
 
+/* CRÍTICO: que [hidden] siempre gane sobre display en clases */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -117,22 +120,20 @@ body {
 .net-dot.is-online { background: var(--ok); box-shadow: 0 0 8px rgba(47, 125, 91, 0.5); }
 .net-dot.is-offline { background: var(--bad); }
 
-.install-link {
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border: 0;
+  border-radius: 12px;
   background: transparent;
   color: var(--accent);
-  font-family: 'Barlow Condensed', sans-serif;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 10px 6px;
-  min-height: 44px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.icon-btn:hover { background: rgba(124, 63, 116, 0.08); }
+.icon-btn:active { background: rgba(124, 63, 116, 0.16); }
 
 /* Banner offline --------------------------------------------------- */
 .offline-banner {

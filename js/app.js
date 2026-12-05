@@ -111,10 +111,9 @@
     // Ya instalada: no mostramos nada
     if (isStandalone()) return;
 
-    // iOS / Safari: no existe beforeinstallprompt → guía manual
+    // iOS / Safari: no existe beforeinstallprompt -> guía manual
     if (isIOS()) {
       if (btn) {
-        btn.textContent = 'Instalar';
         btn.hidden = false;
         btn.addEventListener('click', openSheet);
       }
@@ -125,10 +124,7 @@
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
-      if (btn) {
-        btn.textContent = 'Instalar';
-        btn.hidden = false;
-      }
+      if (btn) btn.hidden = false;
     });
 
     if (btn) {
@@ -265,6 +261,12 @@
   /* Arranque                                                          */
   /* ================================================================ */
   function init() {
+    // Estado inicial limpio: nada de avisos abiertos al arrancar
+    var sheet = $('#ios-sheet');
+    var toast = $('#toast');
+    if (sheet) sheet.hidden = true;
+    if (toast) toast.hidden = true;
+
     setupNav();
     setupNetwork();
     setupInstall();

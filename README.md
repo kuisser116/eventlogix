@@ -67,7 +67,7 @@ Arquitectura base, Cache API e instalabilidad:
 1. **RN-01** Doble check-in offline: si `yaIngreso === true`, bloquear y alertar hora previa.
 2. **RN-02** Aforo máximo por sala: si `aforoActual >= cupoMaximo`, bloquear y sugerir sala alterna.
 3. **RN-03** Credencial digital en sitio con cámara frontal (`user`) + consentimiento ético.
-4. **RN-04** Validación de zona de descarga: >100 m fuera de `latitudRef/longitudRef` → `fuera_zona_descarga`; interior sin GPS → Plan B manual (andén).
+4. **RN-04** Validación de zona de descarga: >100 m fuera de `latitudRef/longitudRef` -> `fuera_zona_descarga`; interior sin GPS -> Plan B manual (andén).
 5. **RN-05** Evidencia fotográfica obligatoria en entregas incompletas/dañadas (cámara trasera).
 6. **RN-06** Compresión con `<canvas>`: retratos máx. 600 px, logística 800 px, JPEG calidad 0.7.
 7. **RN-07** Encuesta kiosco autorreset e inmutabilidad tras `sincronizado`.

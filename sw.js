@@ -7,7 +7,7 @@
  *  - Cero async/await: todo con new Promise(), .then() y .catch().
  * ===================================================================== */
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
@@ -221,7 +221,7 @@ self.addEventListener('fetch', function (event) {
   // Solo manejamos el mismo origen (GitHub Pages); lo externo pasa de largo
   if (url.origin !== self.location.origin) return;
 
-  // Navegación → App Shell (Cache First con fallback)
+  // Navegación -> App Shell (Cache First con fallback)
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.match('./index.html').then(function (cached) {
@@ -233,20 +233,20 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Métricas / tablero → Network First + FIFO
+  // Métricas / tablero -> Network First + FIFO
   if (/\/metrics\b|\/tablero\b|\/reportes\b/.test(url.pathname)) {
     event.respondWith(networkFirst(request, METRICS_CACHE, METRICS_LIMIT));
     return;
   }
 
-  // Datos del evento → Cache First + TTL
+  // Datos del evento -> Cache First + TTL
   const ttl = ttlFor(url.pathname);
   if (ttl > 0) {
     event.respondWith(cacheFirstWithTTL(request, DATA_CACHE, ttl));
     return;
   }
 
-  // Assets estáticos → Cache First
+  // Assets estáticos -> Cache First
   event.respondWith(cacheFirst(request, SHELL_CACHE));
 });
 
