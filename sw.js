@@ -8,13 +8,9 @@
  * ===================================================================== */
 
 const VERSION = 'v1';
-
-// Cachés diferenciadas por estrategia
-const SHELL_CACHE = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
-const DATA_CACHE  = `eventlogix-data-${VERSION}`;    // Padrón / salas / proveedores (Cache First + TTL)
+const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
+const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
-
-// Límite de registros para métricas (política FIFO)
 const METRICS_LIMIT = 30;
 
 // App Shell precargado (rutas relativas: obligatorio para GitHub Pages)
@@ -28,24 +24,29 @@ const PRECACHE_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './data/agenda.json',
+  './data/salas.json',
+  './data/proveedores.json',
+  './data/asistentes.json',
+  './data/metrics.json'
 ];
 
-// TTL por tipo de dato dinámico (milisegundos)
+// TTL por tipo de dato dinámico (ms)
 const TTL = {
-  agenda:       24 * 60 * 60 * 1000, // 24 h
-  salas:        24 * 60 * 60 * 1000, // 24 h
-  proveedores:  24 * 60 * 60 * 1000, // 24 h
-  asistentes:   12 * 60 * 60 * 1000  // 12 h
+  agenda:      24 * 60 * 60 * 1000,
+  salas:       24 * 60 * 60 * 1000,
+  proveedores: 24 * 60 * 60 * 1000,
+  asistentes:  12 * 60 * 60 * 1000
 };
 
 /* ------------------------------------------------------------------ */
-/* Utilidades de caché                                                 */
+/* Utilidades                                                          */
 /* ------------------------------------------------------------------ */
 
 // Estampa la respuesta con la hora de almacenamiento (x-sw-timestamp)
 function stampResponse(response) {
-  return new Promise(function (resolve) {
+  return new Promise(function (resolve, reject) {
     response.blob().then(function (body) {
       const headers = new Headers(response.headers);
       headers.set('x-sw-timestamp', String(Date.now()));
@@ -54,26 +55,20 @@ function stampResponse(response) {
         statusText: response.statusText,
         headers: headers
       }));
-    });
+    }).catch(reject);
   });
 }
 
-// Devuelve la edad (ms) de una respuesta cacheada, o null si no tiene sello
-function ageOf(response) {
-  if (!response) return null;
-  const ts = response.headers.get('x-sw-timestamp');
-  if (!ts) return null;
-  return Date.now() - parseInt(ts, 10);
-}
-
-// ¿La respuesta sigue vigente para su TTL?
+// ¿La respuesta cacheada sigue vigente para su TTL?
 function isFresh(response, ttlMs) {
-  const age = ageOf(response);
-  if (age === null) return false;
-  return age < ttlMs;
+  if (!response) return false;
+  const ts = response.headers.get('x-sw-timestamp');
+  if (!ts) return false;
+  const age = Date.now() - parseInt(ts, 10);
+  return age >= 0 && age < ttlMs;
 }
 
-// Recorta una caché a N entradas con política FIFO (expulsa la más antigua)
+// Recorta una caché a N entradas con política FIFO
 function trimFIFO(cacheName, maxEntries) {
   return caches.open(cacheName).then(function (cache) {
     return cache.keys().then(function (keys) {
@@ -86,7 +81,6 @@ function trimFIFO(cacheName, maxEntries) {
   });
 }
 
-// Deduce el TTL según la URL pedida
 function ttlFor(url) {
   if (/\/agenda\b/.test(url)) return TTL.agenda;
   if (/\/salas\b/.test(url)) return TTL.salas;
@@ -95,70 +89,69 @@ function ttlFor(url) {
   return 0;
 }
 
+function offlineJSON(message) {
+  return new Response(
+    JSON.stringify({ error: 'offline', message: message }),
+    { status: 503, headers: { 'Content-Type': 'application/json' } }
+  );
+}
+
+// Guarda de forma segura una respuesta no-opaca en caché
+function safePut(cache, request, response) {
+  if (!response || !response.ok || response.type === 'opaque') return Promise.resolve();
+  return stampResponse(response.clone()).then(function (stamped) {
+    return cache.put(request, stamped);
+  }).catch(function () { return null; });
+}
+
 /* ------------------------------------------------------------------ */
 /* Estrategias                                                         */
 /* ------------------------------------------------------------------ */
 
-// Cache First con fallback a red y re-estampado. Para datos estáticos.
+// Cache First (assets estáticos)
 function cacheFirst(request, cacheName) {
   return caches.open(cacheName).then(function (cache) {
     return cache.match(request).then(function (cached) {
       if (cached) return cached;
       return fetch(request).then(function (response) {
-        if (response && response.ok) {
-          const copy = response.clone();
-          stampResponse(copy).then(function (stamped) {
-            cache.put(request, stamped);
-          });
-        }
+        safePut(cache, request, response);
         return response;
       });
     });
   });
 }
 
-// Cache First con TTL. Si el dato caducó, intenta red; si falla, sirve lo viejo.
+// Cache First con TTL (datos del evento). Si caduca, va a red; si no hay red, sirve lo viejo.
 function cacheFirstWithTTL(request, cacheName, ttlMs) {
   return caches.open(cacheName).then(function (cache) {
     return cache.match(request).then(function (cached) {
       if (cached && isFresh(cached, ttlMs)) return cached;
 
       return fetch(request).then(function (response) {
-        if (response && response.ok) {
-          stampResponse(response.clone()).then(function (stamped) {
-            cache.put(request, stamped);
-          });
-        }
+        safePut(cache, request, response);
         return response;
       }).catch(function () {
-        // Sin red: sirve el dato viejo si existe (aunque esté vencido)
         if (cached) return cached;
-        return new Response(
-          JSON.stringify({ error: 'offline', message: 'Sin red y sin caché disponible' }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } }
-        );
+        return offlineJSON('Sin red y sin caché disponible para este recurso');
       });
     });
   });
 }
 
-// Network First con fallback a caché y recorte FIFO. Para métricas globales.
+// Network First con fallback a caché y recorte FIFO (métricas / tablero)
 function networkFirst(request, cacheName, limit) {
   return caches.open(cacheName).then(function (cache) {
     return fetch(request).then(function (response) {
       if (response && response.ok) {
         cache.put(request, response.clone()).then(function () {
-          return trimFIFO(cacheName, limit);
-        });
+          trimFIFO(cacheName, limit);
+        }).catch(function () {});
       }
       return response;
     }).catch(function () {
       return cache.match(request).then(function (cached) {
         if (cached) return cached;
-        return new Response(
-          JSON.stringify({ error: 'offline', message: 'Tablero no disponible sin red' }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } }
-        );
+        return offlineJSON('El tablero no está disponible sin red');
       });
     });
   });
@@ -170,30 +163,36 @@ function networkFirst(request, cacheName, limit) {
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(SHELL_CACHE)
-      .then(function (cache) {
-        return cache.addAll(PRECACHE_ASSETS);
-      })
-      .then(function () {
-        return self.skipWaiting();
-      })
+    caches.open(SHELL_CACHE).then(function (cache) {
+      // Precarga tolerante: si un asset falla, el resto igual se guarda
+      return Promise.all(PRECACHE_ASSETS.map(function (asset) {
+        return cache.add(asset).catch(function () { return null; });
+      }));
+    }).then(function () {
+      return self.skipWaiting();
+    })
   );
 });
 
 self.addEventListener('activate', function (event) {
   const keep = [SHELL_CACHE, DATA_CACHE, METRICS_CACHE];
   event.waitUntil(
-    caches.keys()
-      .then(function (names) {
-        return Promise.all(names.map(function (name) {
-          if (keep.indexOf(name) === -1) return caches.delete(name);
-          return null;
-        }));
-      })
-      .then(function () {
-        return self.clients.claim();
-      })
+    caches.keys().then(function (names) {
+      return Promise.all(names.map(function (name) {
+        if (keep.indexOf(name) === -1) return caches.delete(name);
+        return null;
+      }));
+    }).then(function () {
+      return self.clients.claim();
+    })
   );
+});
+
+// Control de actualización desde la interfaz
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 /* ------------------------------------------------------------------ */
@@ -203,16 +202,21 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   const request = event.request;
 
-  // Solo GET. Las escrituras (POST) van al Outbox de IndexedDB (Integrante 2).
+  // Solo GET. Las escrituras van al Outbox de IndexedDB (Integrante 2).
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
 
-  // Navegación: sirve el App Shell (Cache First)
+  // Solo manejamos el mismo origen (GitHub Pages); lo externo pasa de largo
+  if (url.origin !== self.location.origin) return;
+
+  // Navegación → App Shell (Cache First con fallback)
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.match('./index.html').then(function (cached) {
-        return cached || fetch(request);
+        return cached || fetch(request).catch(function () {
+          return caches.match('./');
+        });
       })
     );
     return;
@@ -224,14 +228,14 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Datos dinámicos con TTL → Cache First + TTL
+  // Datos del evento → Cache First + TTL
   const ttl = ttlFor(url.pathname);
   if (ttl > 0) {
     event.respondWith(cacheFirstWithTTL(request, DATA_CACHE, ttl));
     return;
   }
 
-  // Por defecto (assets estáticos) → Cache First
+  // Assets estáticos → Cache First
   event.respondWith(cacheFirst(request, SHELL_CACHE));
 });
 

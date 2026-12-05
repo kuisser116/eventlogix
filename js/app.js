@@ -1,46 +1,134 @@
 /* =====================================================================
- * EventLogix — App Shell / Instalabilidad
+ * EventLogix — App Shell / Instalabilidad / Caché
  * Responsable: Integrante 1
  * ---------------------------------------------------------------------
- *  - Registro del Service Worker
- *  - beforeinstallprompt (botón de instalación propio en Android/Chrome)
- *  - Guía manual de instalación en iOS/Safari
- *  - Indicador de conectividad
- *  - Navegación entre vistas del shell
+ *  - Registro y actualización del Service Worker
+ *  - beforeinstallprompt (botón propio) + guía manual en iOS
+ *  - Indicador de red
+ *  - Estado de caché y almacenamiento (cuotas)
+ *  - Pre-carga del padrón y datos base para operar offline
+ *  - Navegación del App Shell
  * Cero async/await: todo con Promises.
  * ===================================================================== */
 
 (function () {
   'use strict';
 
-  /* ---------------------------------------------------------------- */
+  var deferredPrompt = null;
+  var refreshing = false;
+
+  /* ================================================================ */
+  /* Utilidades                                                        */
+  /* ================================================================ */
+  function $(sel) { return document.querySelector(sel); }
+
+  function formatBytes(bytes) {
+    if (!bytes || bytes < 0) return '—';
+    var units = ['B', 'KB', 'MB', 'GB'];
+    var i = 0;
+    var n = bytes;
+    while (n >= 1024 && i < units.length - 1) { n = n / 1024; i++; }
+    return (n >= 10 ? Math.round(n) : n.toFixed(1)) + ' ' + units[i];
+  }
+
+  /* ================================================================ */
   /* Service Worker                                                    */
-  /* ---------------------------------------------------------------- */
+  /* ================================================================ */
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
+
     navigator.serviceWorker.register('./sw.js', { scope: './' })
       .then(function (reg) {
-        console.log('[PWA] SW registrado:', reg.scope);
+        // ¿Ya hay una versión esperando?
+        if (reg.waiting) showUpdateToast(reg);
+
+        reg.addEventListener('updatefound', function () {
+          var nuevo = reg.installing;
+          if (!nuevo) return;
+          nuevo.addEventListener('statechange', function () {
+            if (nuevo.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateToast(reg);
+            }
+          });
+        });
+
+        return reg;
       })
       .catch(function (err) {
         console.warn('[PWA] Fallo al registrar SW:', err);
       });
+
+    // Al cambiar el controlador (nuevo SW activo), recargamos una vez
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
   }
 
-  /* ---------------------------------------------------------------- */
+  function showUpdateToast(reg) {
+    var toast = $('#toast');
+    var text = $('#toast-text');
+    var action = $('#toast-action');
+    if (!toast || !action) return;
+
+    if (text) text.textContent = 'Hay una nueva versión disponible.';
+    toast.hidden = false;
+
+    action.onclick = function () {
+      if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      toast.hidden = true;
+    };
+  }
+
+  /* ================================================================ */
   /* Instalación                                                       */
-  /* ---------------------------------------------------------------- */
-  var deferredPrompt = null;
+  /* ================================================================ */
+  function isIOS() {
+    return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  }
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+  }
 
   function setupInstall() {
-    var btn = document.getElementById('install-btn');
-    var hint = document.getElementById('ios-hint');
+    var btn = $('#install-btn');
+    var sheet = $('#ios-sheet');
+    var close = $('#ios-close');
+
+    function openSheet() { if (sheet) sheet.hidden = false; }
+    function closeSheet() { if (sheet) sheet.hidden = true; }
+
+    if (close) close.addEventListener('click', closeSheet);
+    if (sheet) {
+      sheet.addEventListener('click', function (e) {
+        if (e.target === sheet) closeSheet();
+      });
+    }
+
+    // Ya instalada: no mostramos nada
+    if (isStandalone()) return;
+
+    // iOS / Safari: no existe beforeinstallprompt → guía manual
+    if (isIOS()) {
+      if (btn) {
+        btn.textContent = 'Instalar';
+        btn.hidden = false;
+        btn.addEventListener('click', openSheet);
+      }
+      return;
+    }
 
     // Android / Chrome / Edge
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
-      if (btn) btn.hidden = false;
+      if (btn) {
+        btn.textContent = 'Instalar';
+        btn.hidden = false;
+      }
     });
 
     if (btn) {
@@ -59,34 +147,29 @@
       deferredPrompt = null;
       if (btn) btn.hidden = true;
     });
-
-    // iOS / Safari: mostrar guía manual
-    if (isIOS() && !isStandalone()) {
-      if (hint) hint.hidden = false;
-    }
   }
 
-  function isIOS() {
-    return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-  }
-
-  function isStandalone() {
-    return window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Conectividad                                                      */
-  /* ---------------------------------------------------------------- */
-  function setupNetworkBadge() {
-    var badge = document.getElementById('net-badge');
-    if (!badge) return;
+  /* ================================================================ */
+  /* Red                                                               */
+  /* ================================================================ */
+  function setupNetwork() {
+    var badge = $('#net-badge');
+    var label = $('#net-label');
+    var banner = $('#offline-banner');
+    var statNet = $('#stat-net');
 
     function render() {
       var online = navigator.onLine;
-      badge.textContent = online ? 'En línea' : 'Sin red';
-      badge.classList.toggle('badge-online', online);
-      badge.classList.toggle('badge-offline', !online);
+      if (badge) {
+        badge.classList.toggle('is-online', online);
+        badge.classList.toggle('is-offline', !online);
+      }
+      if (label) label.textContent = online ? 'En línea' : 'Sin red';
+      if (banner) banner.hidden = online;
+      if (statNet) {
+        statNet.textContent = online ? 'Conectada' : 'Offline';
+        statNet.className = 'stat-value ' + (online ? 'is-ok' : 'is-warn');
+      }
     }
 
     window.addEventListener('online', render);
@@ -94,9 +177,66 @@
     render();
   }
 
-  /* ---------------------------------------------------------------- */
+  /* ================================================================ */
+  /* Estado de caché y cuotas                                          */
+  /* ================================================================ */
+  function updateCacheStat() {
+    var el = $('#stat-cache');
+    if (!el || !('caches' in window)) return;
+
+    caches.keys()
+      .then(function (names) {
+        return Promise.all(names.map(function (n) {
+          return caches.open(n).then(function (c) { return c.keys(); });
+        })).then(function (lists) {
+          var total = lists.reduce(function (acc, l) { return acc + l.length; }, 0);
+          el.textContent = total + ' en caché';
+          el.className = 'stat-value ' + (total > 0 ? 'is-ok' : 'is-warn');
+        });
+      })
+      .catch(function () {
+        el.textContent = '—';
+      });
+  }
+
+  function updateStorageStat() {
+    var el = $('#stat-storage');
+    if (!el || !navigator.storage || !navigator.storage.estimate) return;
+
+    navigator.storage.estimate()
+      .then(function (est) {
+        var used = est.usage || 0;
+        var quota = est.quota || 0;
+        var pct = quota > 0 ? (used / quota) * 100 : 0;
+        el.textContent = formatBytes(used);
+        el.title = 'Uso: ' + formatBytes(used) + ' de ' + formatBytes(quota) +
+          ' (' + pct.toFixed(1) + '%)';
+        el.className = 'stat-value ' + (pct > 80 ? 'is-bad' : pct > 50 ? 'is-warn' : 'is-ok');
+      })
+      .catch(function () {
+        el.textContent = '—';
+      });
+  }
+
+  /* ================================================================ */
+  /* Pre-carga de datos base (los servirá el SW desde caché)           */
+  /* ================================================================ */
+  function prefetchCoreData() {
+    if (!window.APP_CONFIG || !window.APP_CONFIG.api) return;
+    var api = window.APP_CONFIG.api;
+    var urls = [api.agenda, api.salas, api.proveedores, api.asistentes];
+
+    Promise.all(urls.map(function (u) {
+      return fetch(u).catch(function () { return null; });
+    })).then(function () {
+      updateCacheStat();
+      updateStorageStat();
+    });
+  }
+
+  /* ================================================================ */
   /* Navegación del App Shell                                          */
-  /* ---------------------------------------------------------------- */
+  /* ================================================================ */
   function setupNav() {
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
     var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
@@ -106,8 +246,12 @@
         v.hidden = v.getAttribute('data-view') !== target;
       });
       tabs.forEach(function (t) {
-        t.classList.toggle('is-active', t.getAttribute('data-target') === target);
+        var active = t.getAttribute('data-target') === target;
+        t.classList.toggle('is-active', active);
+        if (active) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
       });
+      window.scrollTo(0, 0);
     }
 
     tabs.forEach(function (tab) {
@@ -117,14 +261,23 @@
     });
   }
 
-  /* ---------------------------------------------------------------- */
+  /* ================================================================ */
   /* Arranque                                                          */
-  /* ---------------------------------------------------------------- */
+  /* ================================================================ */
   function init() {
-    registerServiceWorker();
-    setupInstall();
-    setupNetworkBadge();
     setupNav();
+    setupNetwork();
+    setupInstall();
+    registerServiceWorker();
+    updateCacheStat();
+    updateStorageStat();
+    prefetchCoreData();
+
+    // Refresca métricas de almacenamiento cada 30 s (barato)
+    setInterval(function () {
+      updateCacheStat();
+      updateStorageStat();
+    }, 30000);
   }
 
   if (document.readyState === 'loading') {

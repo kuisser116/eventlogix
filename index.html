@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>EventLogix</title>
+  <title>EventLogix — Acreditación y Logística</title>
   <meta name="description" content="PWA de acreditación, control de acceso y logística de eventos masivos. Funciona offline-first." />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#0b1220" />
 
   <!-- PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -13,84 +13,193 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="EventLogix" />
+  <meta name="mobile-web-app-capable" content="yes" />
 
   <!-- Estilos (relativos) -->
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">EL</span>
-      <span class="brand-name">EventLogix</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7l9-4 9 4-9 4-9-4z"/>
+          <path d="M3 7v10l9 4 9-4V7"/>
+          <path d="M12 11v10"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">EventLogix</span>
+        <span class="brand-sub">PWA offline-first</span>
+      </span>
     </div>
     <div class="topbar-actions">
-      <span id="net-badge" class="badge badge-offline" role="status" aria-live="polite">Sin red</span>
+      <span id="net-badge" class="status-pill is-offline" role="status" aria-live="polite">
+        <span class="status-dot"></span><span id="net-label">Sin red</span>
+      </span>
       <button id="install-btn" class="btn btn-install" type="button" hidden>Instalar</button>
     </div>
   </header>
 
-  <!-- Aviso de instalación manual para iOS / navegadores sin beforeinstallprompt -->
-  <div id="ios-hint" class="ios-hint" hidden>
-    <strong>Para instalar en iPhone:</strong> toca <em>Compartir</em> y luego <em>Agregar a inicio</em>.
+  <div id="offline-banner" class="offline-banner" hidden>
+    <span>Estás sin conexión. La app sigue funcionando con los datos guardados.</span>
   </div>
 
   <main class="shell">
     <!-- Vista: Puerta / acreditación -->
     <section class="view" id="view-puerta" data-view="puerta">
-      <h1 class="view-title">Puerta de acceso</h1>
-      <p class="view-sub">Acreditación y control de ingreso sin depender de la red.</p>
-      <div class="placeholder">
-        <p><strong>Módulo de Integrante 4</strong></p>
-        <p>Validación de folio, doble check-in y aforo por sala.</p>
+      <div class="hero">
+        <span class="hero-tag">Sistema en línea</span>
+        <h1 class="hero-title">Puerta de acceso</h1>
+        <p class="hero-sub">Acreditación y control de ingreso, sin depender de la red del recinto.</p>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-label">Red</span>
+            <span class="stat-value" id="stat-net">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Caché</span>
+            <span class="stat-value" id="stat-cache">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Almacenamiento</span>
+            <span class="stat-value" id="stat-storage">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-head">
+          <span class="module-badge">Módulo 4</span>
+          <h2>Validación de ingreso</h2>
+        </div>
+        <p>Validación de folio, prevención de doble check-in y control de aforo por sala.</p>
+        <div class="module-skeleton">
+          <div class="sk-line"></div>
+          <div class="sk-line short"></div>
+        </div>
       </div>
     </section>
 
     <!-- Vista: Logística de proveedores -->
     <section class="view" id="view-logistica" data-view="logistica" hidden>
-      <h1 class="view-title">Recepción de proveedores</h1>
-      <p class="view-sub">Muelle de carga, evidencia fotográfica y georreferencia.</p>
-      <div class="placeholder">
-        <p><strong>Módulos de Integrante 3 e Integrante 4</strong></p>
-        <p>Cámara trasera, validación de zona de descarga y entregas.</p>
+      <div class="hero">
+        <span class="hero-tag">Muelle de carga</span>
+        <h1 class="hero-title">Recepción de proveedores</h1>
+        <p class="hero-sub">Evidencia fotográfica, georreferencia y control de entregas.</p>
+      </div>
+
+      <div class="module-card">
+        <div class="module-head">
+          <span class="module-badge">Módulos 3 y 4</span>
+          <h2>Entrega y validación</h2>
+        </div>
+        <p>Cámara trasera, validación de zona de descarga y registro de cantidades recibidas.</p>
+        <div class="module-skeleton">
+          <div class="sk-line"></div>
+          <div class="sk-line"></div>
+          <div class="sk-line short"></div>
+        </div>
       </div>
     </section>
 
     <!-- Vista: Encuesta de salida -->
     <section class="view" id="view-encuesta" data-view="encuesta" hidden>
-      <h1 class="view-title">Encuesta de salida</h1>
-      <p class="view-sub">Kiosco rápido de satisfacción, sin red.</p>
-      <div class="placeholder">
-        <p><strong>Módulo de Integrante 4</strong></p>
-        <p>Encuesta en modo kiosco e inmutabilidad tras sincronizar.</p>
+      <div class="hero">
+        <span class="hero-tag">Modo kiosco</span>
+        <h1 class="hero-title">Encuesta de salida</h1>
+        <p class="hero-sub">Satisfacción rápida, sin red y con reinicio automático.</p>
+      </div>
+
+      <div class="module-card">
+        <div class="module-head">
+          <span class="module-badge">Módulo 4</span>
+          <h2>Evaluación del evento</h2>
+        </div>
+        <p>Encuesta en modo kiosco e inmutabilidad del registro tras sincronizar.</p>
+        <div class="module-skeleton">
+          <div class="sk-line short"></div>
+        </div>
       </div>
     </section>
 
     <!-- Vista: Tablero -->
     <section class="view" id="view-tablero" data-view="tablero" hidden>
-      <h1 class="view-title">Tablero de aforo</h1>
-      <p class="view-sub">Resumen en vivo de aforo real y satisfacción.</p>
-      <div class="placeholder">
-        <p><strong>Módulo de Integrante 4</strong></p>
-        <p>Métricas globales con estrategia Network First.</p>
+      <div class="hero">
+        <span class="hero-tag">En vivo</span>
+        <h1 class="hero-title">Tablero de aforo</h1>
+        <p class="hero-sub">Resumen de aforo real y satisfacción del evento.</p>
+      </div>
+
+      <div class="module-card">
+        <div class="module-head">
+          <span class="module-badge">Módulo 4</span>
+          <h2>Métricas globales</h2>
+        </div>
+        <p>Datos con estrategia Network First: siempre prioriza la red, con respaldo en caché.</p>
+        <div class="module-skeleton">
+          <div class="sk-line"></div>
+          <div class="sk-line short"></div>
+        </div>
       </div>
     </section>
   </main>
 
   <!-- Navegación inferior (app shell) -->
   <nav class="tabbar" aria-label="Navegación principal">
-    <button class="tab is-active" type="button" data-target="puerta">
-      <span class="tab-dot"></span><span class="tab-label">Puerta</span>
+    <button class="tab is-active" type="button" data-target="puerta" aria-current="page">
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/>
+        <path d="M10 12h9"/><path d="M15 9l4 3-4 3"/>
+      </svg>
+      <span class="tab-label">Puerta</span>
     </button>
     <button class="tab" type="button" data-target="logistica">
-      <span class="tab-dot"></span><span class="tab-label">Logística</span>
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7l9-4 9 4v10l-9 4-9-4z"/>
+        <path d="M3 7l9 4 9-4"/><path d="M12 11v10"/>
+      </svg>
+      <span class="tab-label">Logística</span>
     </button>
     <button class="tab" type="button" data-target="encuesta">
-      <span class="tab-dot"></span><span class="tab-label">Encuesta</span>
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="4" width="14" height="17" rx="2"/>
+        <path d="M9 4h6v3H9z"/><path d="M8.5 12.5l1.8 1.8 3.2-3.6"/>
+      </svg>
+      <span class="tab-label">Encuesta</span>
     </button>
     <button class="tab" type="button" data-target="tablero">
-      <span class="tab-dot"></span><span class="tab-label">Tablero</span>
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="12" width="5" height="8" rx="1"/>
+        <rect x="10" y="7" width="5" height="13" rx="1"/>
+        <rect x="17" y="4" width="5" height="16" rx="1"/>
+      </svg>
+      <span class="tab-label">Tablero</span>
     </button>
   </nav>
+
+  <!-- Hoja de instalación manual iOS -->
+  <div id="ios-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ios-title">
+      <h2 id="ios-title">Instalar en iPhone / iPad</h2>
+      <ol class="steps">
+        <li>Abre esta página en <strong>Safari</strong>.</li>
+        <li>Toca el botón <strong>Compartir</strong> (el cuadro con la flecha hacia arriba).</li>
+        <li>Baja y elige <strong>Agregar a inicio</strong>.</li>
+        <li>Confirma con <strong>Agregar</strong>.</li>
+      </ol>
+      <button id="ios-close" class="btn btn-block" type="button">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Aviso de actualización disponible -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text">Hay una nueva versión disponible.</span>
+    <button id="toast-action" class="toast-btn" type="button">Actualizar</button>
+  </div>
 
   <!-- Módulos compartidos (los cargan los otros integrantes) -->
   <script src="./js/config.js" defer></script>
