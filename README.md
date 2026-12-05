@@ -106,8 +106,11 @@ La interfaz usa un estilo "atardecer" inspirado en *Alto's Odyssey*: degradado v
 
 ## Despliegue en GitHub Pages
 
-Settings → Pages → *Deploy from a branch* → **main** (o la rama que se acuerde) → carpeta **/ (root)**.
-URL esperada: `https://kuisser116.github.io/eventlogix/`
+Publicado desde la rama **dev** (`main` queda como snapshot inicial).
+
+- **URL en vivo:** https://kuisser116.github.io/eventlogix/
+- Cada push a `dev` reconstruye el sitio automáticamente.
+- Rutas relativas (`./`), por eso funciona bajo `/eventlogix/` sin configuración extra.
 
 ---
 
