@@ -11,7 +11,7 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 | Integrante | Nombre | Responsabilidad |
 |---|---|---|
 | **Integrante 1** | Sergio Jhoel Garduño Cruz | Arquitectura base, Cache API e instalabilidad |
-| **Integrante 2** | Lalo | Persistencia con IndexedDB y patrón Outbox |
+| **Integrante 2** | Jose Eduardo Casarrubias Aleman | Persistencia con IndexedDB y patrón Outbox |
 | **Integrante 3** | | |
 | **Integrante 4** | | |
 
