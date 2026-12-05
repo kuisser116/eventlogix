@@ -1,0 +1,4 @@
+[
+  { "idProveedor": "P-1", "empresa": "AudioPro", "contacto": "555-0101", "recursoEntregado": "audiovisual", "cantidadPactada": 12, "horaPactada": "07:30" },
+  { "idProveedor": "P-2", "empresa": "Coffee Break SA", "contacto": "555-0102", "recursoEntregado": "catering", "cantidadPactada": 300, "horaPactada": "08:00" }
+]

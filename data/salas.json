@@ -1,0 +1,4 @@
+[
+  { "idSala": "S-1", "nombreSala": "Auditorio A", "cupoMaximo": 200, "aforoActual": 45 },
+  { "idSala": "S-2", "nombreSala": "Taller B", "cupoMaximo": 40, "aforoActual": 40 }
+]

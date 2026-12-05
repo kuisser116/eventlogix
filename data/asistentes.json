@@ -1,0 +1,4 @@
+[
+  { "folioBoleto": "TK-0001", "nombreCompleto": "Ana López", "correo": "ana@example.com", "tipoPase": "general", "fotoCredencialBase64": null, "yaIngreso": false },
+  { "folioBoleto": "TK-0002", "nombreCompleto": "Luis Ramírez", "correo": "luis@example.com", "tipoPase": "vip", "fotoCredencialBase64": null, "yaIngreso": true }
+]

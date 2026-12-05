@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>EventLogix</title>
+  <meta name="description" content="PWA de acreditación, control de acceso y logística de eventos masivos. Funciona offline-first." />
+  <meta name="theme-color" content="#0f766e" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="EventLogix" />
+
+  <!-- Estilos (relativos) -->
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">EL</span>
+      <span class="brand-name">EventLogix</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="net-badge" class="badge badge-offline" role="status" aria-live="polite">Sin red</span>
+      <button id="install-btn" class="btn btn-install" type="button" hidden>Instalar</button>
+    </div>
+  </header>
+
+  <!-- Aviso de instalación manual para iOS / navegadores sin beforeinstallprompt -->
+  <div id="ios-hint" class="ios-hint" hidden>
+    <strong>Para instalar en iPhone:</strong> toca <em>Compartir</em> y luego <em>Agregar a inicio</em>.
+  </div>
+
+  <main class="shell">
+    <!-- Vista: Puerta / acreditación -->
+    <section class="view" id="view-puerta" data-view="puerta">
+      <h1 class="view-title">Puerta de acceso</h1>
+      <p class="view-sub">Acreditación y control de ingreso sin depender de la red.</p>
+      <div class="placeholder">
+        <p><strong>Módulo de Integrante 4</strong></p>
+        <p>Validación de folio, doble check-in y aforo por sala.</p>
+      </div>
+    </section>
+
+    <!-- Vista: Logística de proveedores -->
+    <section class="view" id="view-logistica" data-view="logistica" hidden>
+      <h1 class="view-title">Recepción de proveedores</h1>
+      <p class="view-sub">Muelle de carga, evidencia fotográfica y georreferencia.</p>
+      <div class="placeholder">
+        <p><strong>Módulos de Integrante 3 e Integrante 4</strong></p>
+        <p>Cámara trasera, validación de zona de descarga y entregas.</p>
+      </div>
+    </section>
+
+    <!-- Vista: Encuesta de salida -->
+    <section class="view" id="view-encuesta" data-view="encuesta" hidden>
+      <h1 class="view-title">Encuesta de salida</h1>
+      <p class="view-sub">Kiosco rápido de satisfacción, sin red.</p>
+      <div class="placeholder">
+        <p><strong>Módulo de Integrante 4</strong></p>
+        <p>Encuesta en modo kiosco e inmutabilidad tras sincronizar.</p>
+      </div>
+    </section>
+
+    <!-- Vista: Tablero -->
+    <section class="view" id="view-tablero" data-view="tablero" hidden>
+      <h1 class="view-title">Tablero de aforo</h1>
+      <p class="view-sub">Resumen en vivo de aforo real y satisfacción.</p>
+      <div class="placeholder">
+        <p><strong>Módulo de Integrante 4</strong></p>
+        <p>Métricas globales con estrategia Network First.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navegación inferior (app shell) -->
+  <nav class="tabbar" aria-label="Navegación principal">
+    <button class="tab is-active" type="button" data-target="puerta">
+      <span class="tab-dot"></span><span class="tab-label">Puerta</span>
+    </button>
+    <button class="tab" type="button" data-target="logistica">
+      <span class="tab-dot"></span><span class="tab-label">Logística</span>
+    </button>
+    <button class="tab" type="button" data-target="encuesta">
+      <span class="tab-dot"></span><span class="tab-label">Encuesta</span>
+    </button>
+    <button class="tab" type="button" data-target="tablero">
+      <span class="tab-dot"></span><span class="tab-label">Tablero</span>
+    </button>
+  </nav>
+
+  <!-- Módulos compartidos (los cargan los otros integrantes) -->
+  <script src="./js/config.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
