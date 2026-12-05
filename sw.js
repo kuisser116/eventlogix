@@ -7,7 +7,8 @@
  *  - Cero async/await: todo con new Promise(), .then() y .catch().
  * ===================================================================== */
 
-const VERSION = 'v9';
+// Módulo de Lalo — Integrante 2: renovar el precaché para cargar el helper de IndexedDB.
+const VERSION = 'v11';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)

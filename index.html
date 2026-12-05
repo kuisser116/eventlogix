@@ -67,29 +67,14 @@
   <main class="shell">
     <!-- Vista: Puerta / acreditación -->
     <section class="view" data-view="puerta" aria-label="Puerta de acceso">
-      <div class="sk-search" aria-hidden="true"></div>
-      <ul class="sk-list" aria-hidden="true">
-        <li class="sk-row">
-          <span class="sk-avatar"></span>
-          <span class="sk-col"><span class="sk-line w60"></span><span class="sk-line w40"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-        <li class="sk-row">
-          <span class="sk-avatar"></span>
-          <span class="sk-col"><span class="sk-line w55"></span><span class="sk-line w35"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-        <li class="sk-row">
-          <span class="sk-avatar"></span>
-          <span class="sk-col"><span class="sk-line w65"></span><span class="sk-line w45"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-        <li class="sk-row">
-          <span class="sk-avatar"></span>
-          <span class="sk-col"><span class="sk-line w50"></span><span class="sk-line w30"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-      </ul>
+      <!-- Módulo de Lalo: acceso de asistentes ya acreditados. -->
+      <form id="form-acceso" class="field">
+        <h1>Acceso a sala</h1>
+        <label class="field">Folio del boleto<input class="input" name="folio" required></label>
+        <label class="field">Sala<select class="select" name="sala" required></select></label>
+        <button class="btn btn-primary">Registrar acceso</button>
+        <output role="status"></output>
+      </form>
     </section>
 
     <!-- Vista: Logística de proveedores -->
@@ -120,19 +105,26 @@
 
     <!-- Vista: Encuesta de salida -->
     <section class="view" data-view="encuesta" hidden aria-label="Encuesta de salida">
-      <div class="sk-rating" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <div class="sk-lines" aria-hidden="true">
-        <span class="sk-line w80"></span>
-        <span class="sk-line w55"></span>
-        <span class="sk-line w70"></span>
-        <span class="sk-line w40"></span>
-      </div>
+      <!-- Módulo de Lalo: captura offline de encuestas. -->
+      <form id="form-encuesta" class="field">
+        <h1>Encuesta de salida</h1>
+        <label class="field">¿Cómo calificarías el evento?
+          <select class="select" name="estrellas" required>
+            <option value="">Elige una calificación</option>
+            <option value="1">1 estrella</option><option value="2">2 estrellas</option>
+            <option value="3">3 estrellas</option><option value="4">4 estrellas</option>
+            <option value="5">5 estrellas</option>
+          </select>
+        </label>
+        <button class="btn btn-primary">Guardar encuesta</button>
+        <output role="status"></output>
+      </form>
     </section>
 
     <!-- Vista: Tablero -->
     <section class="view" data-view="tablero" hidden aria-label="Tablero de aforo">
+      <!-- Módulo de Lalo: mostrar pendientes locales después de recargar. -->
+      <p id="colas-locales" role="status"></p>
       <div class="sk-metrics" aria-hidden="true">
         <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
         <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>

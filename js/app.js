@@ -218,19 +218,75 @@
   }
 
   /* ================================================================ */
-  /* Pre-carga de datos base (los servirá el SW desde caché)           */
+  /* Módulo de Lalo — Integrante 2: precarga para caché e IndexedDB.    */
   /* ================================================================ */
   function prefetchCoreData() {
     if (!window.APP_CONFIG || !window.APP_CONFIG.api) return;
     var api = window.APP_CONFIG.api;
-    var urls = [api.agenda, api.salas, api.proveedores, api.asistentes];
 
-    Promise.all(urls.map(function (u) {
-      return fetch(u).catch(function () { return null; });
-    })).then(function () {
+    prepararCatalogos(api).catch(function (error) {
+      console.warn('[EventLogix] No se pudieron actualizar los catálogos locales:', error);
+    }).then(function () {
+      cargarSalasLocales();
       updateCacheStat();
       updateStorageStat();
     });
+  }
+
+  /* Módulo de Lalo — Integrante 2: guardar los catálogos que sirve la PWA. */
+  function prepararCatalogos(api) {
+    var urls = [api.asistentes, api.proveedores, api.salas, api.agenda];
+    return Promise.all(urls.map(function (url) {
+      return fetch(url).then(function (response) {
+        if (!response.ok) throw new Error(url + ' respondió HTTP ' + response.status);
+        return response.json();
+      });
+    })).then(function (catalogos) {
+      return window.EventLogixDB.cargarCatalogos(catalogos[0], catalogos[1], catalogos[2], catalogos[3]);
+    });
+  }
+
+  // Módulo de Lalo: usar IndexedDB también cuando la actualización de red falla.
+  function cargarSalasLocales() {
+    var selector = $('#form-acceso select');
+    window.EventLogixDB.obtenerTodos('salas').then(function (salas) {
+      selector.replaceChildren();
+      salas.forEach(function (sala) { selector.add(new Option(sala.nombreSala, sala.idSala)); });
+    }).catch(function () { $('#form-acceso output').textContent = 'No se pudieron leer las salas.'; });
+  }
+
+  // Módulo de Lalo: las pantallas confirman el guardado al completar la transacción.
+  function conectarCapturaLocal() {
+    var db = window.EventLogixDB;
+    function refrescar() {
+      db.obtenerPendientes().then(function (p) {
+        $('#colas-locales').textContent = 'Pendientes en este dispositivo · Accesos: ' +
+          p.accesos.length + ' · Logística y encuestas: ' + p.logisticaEncuestas.length;
+      }).catch(function () { $('#colas-locales').textContent = 'No se pudieron leer las colas.'; });
+    }
+    function conectar(form, guardar) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var boton = form.querySelector('button');
+        if (boton.disabled) return;
+        boton.disabled = true;
+        Promise.resolve().then(function () { return guardar(form.elements); }).then(function () {
+          form.reset();
+          form.querySelector('output').textContent = 'Guardado en este dispositivo. Pendiente de sincronizar.';
+          refrescar();
+        }).catch(function (error) {
+          form.querySelector('output').textContent = error.message;
+        }).then(function () { boton.disabled = false; });
+      });
+    }
+    conectar($('#form-acceso'), function (campos) {
+      return db.registrarAcceso(campos.folio.value.trim(), campos.sala.value);
+    });
+    conectar($('#form-encuesta'), function (campos) {
+      return db.encolar(db.STORES.LOGISTICA, { folioRegistro: crypto.randomUUID(),
+        tipoRegistro: 'encuesta_salida', calificacionEstrellas: Number(campos.estrellas.value) });
+    });
+    refrescar();
   }
 
   /* ================================================================ */
@@ -299,6 +355,8 @@
 
     setupSplash();
     setupNav();
+    // Módulo de Lalo: conectar los formularios con las colas locales.
+    conectarCapturaLocal();
     setupNetwork();
     setupInstall();
     registerServiceWorker();

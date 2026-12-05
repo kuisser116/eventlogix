@@ -3,6 +3,10 @@
   "nombreEvento": "Congreso Tech 2026",
   "fecha": "2026-05-20",
   "sede": "Centro de Convenciones",
+  "puertasAcceso": [
+    { "idPuerta": "M-1", "nombrePuerta": "Muelle exterior de demostración", "latitudRef": 19.4326, "longitudRef": -99.1332, "esInteriorSinGPS": false },
+    { "idPuerta": "M-2", "nombrePuerta": "Andén interior de demostración", "latitudRef": null, "longitudRef": null, "esInteriorSinGPS": true }
+  ],
   "actividades": [
     { "id": "ACT-1", "titulo": "Conferencia inaugural", "inicio": "09:00", "fin": "10:00" },
     { "id": "ACT-2", "titulo": "Taller de PWA", "inicio": "10:15", "fin": "12:00" }

@@ -11,11 +11,11 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 | Integrante | Nombre | Responsabilidad |
 |---|---|---|
 | **Integrante 1** | Sergio Jhoel Garduño Cruz | Arquitectura base, Cache API e instalabilidad |
-| **Integrante 2** | | |
+| **Integrante 2** | Lalo | Persistencia con IndexedDB y patrón Outbox |
 | **Integrante 3** | | |
 | **Integrante 4** | | |
 
-> Los integrantes 2, 3 y 4 completan su nombre y su responsabilidad.
+> Los integrantes 3 y 4 completan su nombre y su responsabilidad.
 
 ---
 
@@ -39,8 +39,41 @@ Arquitectura base, Cache API e instalabilidad:
 - Gestión de cuotas con expulsión **FIFO** (30 registros para métricas).
 - Captura de `beforeinstallprompt` para botón de instalación propio en Android/Chrome.
 
-### Integrante 2 — _(por definir)_
-> El integrante 2 elige y documenta aquí su módulo.
+### Módulo de Lalo — Integrante 2
+
+Las puertas de demostración en `data/agenda.json` forman parte de este módulo.
+
+El arranque carga el padrón, los proveedores, las salas y el evento desde los JSON que
+sirve la PWA. IndexedDB guarda los cuatro catálogos en una transacción y conserva
+el ingreso, la foto local y el aforo entre recargas. Para una primera carga
+se necesita que los JSON estén disponibles en red o caché.
+
+`js/db-helper.js` expone `EventLogixDB` en la página. El Service Worker
+puede cargar el mismo archivo con `importScripts('./js/db-helper.js')` cuando
+se integre Background Sync. Estas operaciones devuelven promesas:
+
+| Operación | Contrato |
+|---|---|
+| `obtenerRegistro(store, clave)` | Devuelve un registro o `undefined`. |
+| `obtenerEventoConSalas(idEvento)` | Devuelve los datos del evento, sus puertas y las salas con aforo local. La agenda incluye dos puertas ficticias para pruebas. |
+| `registrarAcceso(folioBoleto, idSala)` | Para asistentes ya acreditados con foto. Guarda el acceso, actualiza el padrón e incrementa el aforo en una sola transacción. |
+| `obtenerTodos(store)` | Devuelve los registros de un store. |
+| `buscarPorIndice(store, indice, clave)` | Devuelve coincidencias, por ejemplo accesos por `folioBoleto`. |
+| `encolar(store, registro)` | Guarda un registro nuevo con su folio y estado `pendiente`. Confirma al terminar la transacción. |
+| `obtenerPendientes()` | Devuelve `{ accesos, logisticaEncuestas }`, con una lista por cola. |
+| `actualizarEstado(store, clave, estado)` | Cambia un pendiente a `sincronizado` o `duplicado_bloqueado`. Repetir la misma confirmación devuelve el registro existente. |
+
+Los nombres de los stores están en `EventLogixDB.STORES`. El índice
+`yaIngreso` se consulta con `1` o `0`. El campo de negocio `yaIngreso`
+sigue siendo booleano. Los folios de la cola son únicos y los estados
+finales quedan protegidos.
+
+La versión 2 incorpora el almacén de eventos y conserva las colas de la versión 1.
+Puerta registra accesos de asistentes previamente acreditados. Encuesta guarda
+la calificación y reinicia el formulario al confirmar la escritura. Tablero
+muestra cuántos registros quedan pendientes en cada cola. La acreditación con
+cámara, la recepción con evidencia y el envío al servidor requieren la integración
+de los módulos correspondientes.
 
 ### Integrante 3 — _(por definir)_
 > El integrante 3 elige y documenta aquí su módulo.
@@ -66,6 +99,8 @@ Arquitectura base, Cache API e instalabilidad:
 |---|---|---|
 | `padron_asistentes` | `folioBoleto` | `nombreCompleto`, `tipoPase`, `yaIngreso` |
 | `proveedores_logistica` | `idProveedor` | `empresa`, `horaPactada` |
+| `salas` | `idSala` | |
+| `eventos` | `idEvento` | — |
 | `outbox_accesos` | `folioCheckIn` | `folioBoleto`, `idSala`, `estatusSync` |
 | `outbox_logistica_encuestas` | `folioRegistro` | `tipoRegistro`, `idProveedor`, `estatusSync` |
 
@@ -147,7 +182,7 @@ eventlogix/
 ├── js/
 │   ├── config.js           # Constantes y endpoints
 │   ├── ui.js               # Helpers de UI (toast, sheet, chips, rating)
-│   ├── db-helper.js        # Placeholder (lo implementa I2)
+│   ├── db-helper.js        # Persistencia IndexedDB y colas (módulo de Lalo)
 │   ├── camera-helper.js    # Placeholder (lo implementa I3)
 │   ├── geo-helper.js       # Placeholder (lo implementa I3)
 │   └── app.js              # Registro SW, install prompt, nav (I1)
