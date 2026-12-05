@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>EventLogix — UI kit</title>
+  <meta name="theme-color" content="#fbf6f3" />
+  <link rel="stylesheet" href="./css/fonts.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="appbar">
+    <a class="brand" href="./index.html" aria-label="Volver a la app">
+      <span class="brand-name">UI kit</span>
+    </a>
+    <div class="appbar-actions">
+      <a class="btn btn-ghost btn-sm" href="./index.html">Volver</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <h1 class="kit-title">Componentes compartidos</h1>
+    <p class="kit-sub">Listos para que los módulos 2, 3 y 4 solo conecten su lógica.</p>
+
+    <!-- Botones -->
+    <section class="kit-section">
+      <h2 class="kit-label">Botones</h2>
+      <div class="row" style="flex-wrap: wrap;">
+        <button class="btn btn-primary" type="button">Primario</button>
+        <button class="btn btn-secondary" type="button">Secundario</button>
+        <button class="btn btn-ghost" type="button">Ghost</button>
+        <button class="btn btn-danger" type="button">Peligro</button>
+        <button class="btn btn-ghost btn-icon" type="button" aria-label="Icono">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Inputs -->
+    <section class="kit-section">
+      <h2 class="kit-label">Campos</h2>
+      <div class="stack">
+        <label class="field">
+          <span class="field-label">Folio de boleto</span>
+          <input class="input" type="text" placeholder="TK-0000" />
+        </label>
+        <div class="search">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input class="input" type="search" placeholder="Buscar proveedor" />
+        </div>
+        <label class="field">
+          <span class="field-label">Sala / taller</span>
+          <select class="select">
+            <option>Auditorio A</option>
+            <option>Taller B</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Chips -->
+    <section class="kit-section">
+      <h2 class="kit-label">Estados</h2>
+      <div class="row" style="flex-wrap: wrap;">
+        <span class="chip chip-ok"><span class="chip-dot"></span>Válido</span>
+        <span class="chip chip-warn"><span class="chip-dot"></span>Advertencia</span>
+        <span class="chip chip-danger"><span class="chip-dot"></span>Ya ingresó</span>
+        <span class="chip chip-info"><span class="chip-dot"></span>Info</span>
+        <span class="chip chip-sync"><span class="chip-dot"></span>Pendiente</span>
+      </div>
+    </section>
+
+    <!-- Alertas -->
+    <section class="kit-section">
+      <h2 class="kit-label">Alertas</h2>
+      <div class="stack">
+        <div class="alert alert-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.6"/></svg><span>Doble check-in: ya ingresó a las 10:42.</span></div>
+        <div class="alert alert-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.6"/></svg><span>Fuera de zona de descarga (120 m).</span></div>
+        <div class="alert alert-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>Recepción registrada correctamente.</span></div>
+        <div class="alert alert-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6"/></svg><span>Sin red: el registro se guardó en cola.</span></div>
+      </div>
+    </section>
+
+    <!-- Tarjeta de resultado -->
+    <section class="kit-section">
+      <h2 class="kit-label">Resultado / perfil</h2>
+      <div class="result-card">
+        <span class="result-media"></span>
+        <div class="result-body">
+          <p class="result-title">Nombre del asistente</p>
+          <p class="result-sub">General · TK-0000</p>
+        </div>
+        <span class="chip chip-ok"><span class="chip-dot"></span>Válido</span>
+      </div>
+    </section>
+
+    <!-- Lista -->
+    <section class="kit-section">
+      <h2 class="kit-label">Lista</h2>
+      <ul class="list">
+        <li class="list-item">
+          <span class="avatar"></span>
+          <div class="list-main">
+            <p class="list-title">Proveedor de ejemplo</p>
+            <p class="list-sub">Audiovisual · 12 piezas</p>
+          </div>
+          <span class="chip chip-sync">Pendiente</span>
+        </li>
+        <li class="list-item">
+          <span class="avatar"></span>
+          <div class="list-main">
+            <p class="list-title">Coffee Break</p>
+            <p class="list-sub">Catering · 300 servicios</p>
+          </div>
+          <span class="chip chip-ok">Listo</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Rating -->
+    <section class="kit-section">
+      <h2 class="kit-label">Calificación</h2>
+      <div class="rating" id="demo-rating">
+        <button type="button" data-value="1" aria-label="1 estrella"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+        <button type="button" data-value="2" aria-label="2 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+        <button type="button" data-value="3" aria-label="3 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+        <button type="button" data-value="4" aria-label="4 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+        <button type="button" data-value="5" aria-label="5 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Stepper + meter -->
+    <section class="kit-section">
+      <h2 class="kit-label">Progreso</h2>
+      <div class="stepper mt-16">
+        <span class="step is-done"></span>
+        <span class="step is-active"></span>
+        <span class="step"></span>
+      </div>
+      <div class="meter mt-16"><div class="meter-fill" style="width: 62%;"></div></div>
+    </section>
+
+    <!-- Cámara -->
+    <section class="kit-section">
+      <h2 class="kit-label">Cámara</h2>
+      <div class="camera-frame">
+        <div class="camera-overlay"></div>
+      </div>
+      <div class="camera-actions">
+        <button class="btn btn-primary grow" type="button">Capturar</button>
+        <button class="btn btn-ghost" type="button">Cancelar</button>
+      </div>
+    </section>
+
+    <!-- Estado vacío -->
+    <section class="kit-section">
+      <h2 class="kit-label">Estado vacío</h2>
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+        <span>Sin registros por ahora</span>
+      </div>
+    </section>
+
+    <!-- Demo interactiva -->
+    <section class="kit-section">
+      <h2 class="kit-label">Demo</h2>
+      <div class="row" style="flex-wrap: wrap;">
+        <button class="btn btn-secondary" id="open-sheet" type="button">Abrir hoja</button>
+        <button class="btn btn-ghost" id="show-toast" type="button">Mostrar aviso</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hoja de ejemplo -->
+  <div id="demo-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="demo-title">
+      <h2 id="demo-title">Título de la hoja</h2>
+      <p style="color: var(--muted); font-size: 15px; margin: 0 0 8px;">Contenido del flujo que arme cada módulo.</p>
+      <button class="btn btn-primary btn-block" id="close-sheet" type="button">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Toast reutilizable -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text">Aviso</span>
+    <button id="toast-action" class="toast-btn" type="button" hidden>Acción</button>
+  </div>
+
+  <script src="./js/ui.js" defer></script>
+  <script defer>
+    document.addEventListener('DOMContentLoaded', function () {
+      var open = document.getElementById('open-sheet');
+      var close = document.getElementById('close-sheet');
+      var toastBtn = document.getElementById('show-toast');
+      var rating = document.getElementById('demo-rating');
+
+      if (open) open.addEventListener('click', function () { UI.openSheet('demo-sheet'); });
+      if (close) close.addEventListener('click', function () { UI.closeSheet('demo-sheet'); });
+      if (toastBtn) toastBtn.addEventListener('click', function () { UI.toast('Aviso de ejemplo', { duration: 2500 }); });
+      if (rating) UI.rating(rating, function (v) { UI.toast('Calificación: ' + v); });
+    });
+  </script>
+</body>
+</html>

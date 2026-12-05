@@ -7,7 +7,7 @@
  *  - Cero async/await: todo con new Promise(), .then() y .catch().
  * ===================================================================== */
 
-const VERSION = 'v8';
+const VERSION = 'v9';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
@@ -19,8 +19,10 @@ const PRECACHE_ASSETS = [
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './css/components.css',
   './css/fonts.css',
   './js/config.js',
+  './js/ui.js',
   './js/db-helper.js',
   './js/camera-helper.js',
   './js/geo-helper.js',

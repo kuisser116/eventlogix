@@ -136,14 +136,17 @@ Se consulta `navigator.storage.estimate()` para vigilar el uso y se recorta la c
 ```
 eventlogix/
 ├── index.html              # App Shell
+├── components.html         # Catálogo visual del UI kit (referencia)
 ├── manifest.json           # Instalabilidad
 ├── sw.js                   # Service Worker: cache strategies (I1)
 ├── css/
 │   ├── fonts.css           # @font-face self-hosted (offline)
-│   └── styles.css          # Sistema visual minimalista
+│   ├── styles.css          # Sistema visual minimalista
+│   └── components.css      # UI kit compartido (botones, chips, alertas...)
 ├── fonts/                  # Bungee, Press Start 2P, Barlow, Barlow Condensed (woff2)
 ├── js/
 │   ├── config.js           # Constantes y endpoints
+│   ├── ui.js               # Helpers de UI (toast, sheet, chips, rating)
 │   ├── db-helper.js        # Placeholder (lo implementa I2)
 │   ├── camera-helper.js    # Placeholder (lo implementa I3)
 │   ├── geo-helper.js       # Placeholder (lo implementa I3)
@@ -154,6 +157,14 @@ eventlogix/
 
 ### Diseño
 Interfaz **minimalista** de una sola columna, pensada para teléfono: fondo crema con un destello de atardecer, mucho aire y cero tarjetas. Tipografía display (Bungee), pixel para etiquetas (Press Start 2P) y condensed (Barlow Condensed / Barlow). Todas las fuentes son **self-hosted** para que se vean igual sin conexión; no se carga nada desde CDNs.
+
+### UI kit compartido
+
+Para que los módulos 2, 3 y 4 solo conecten lógica, el shell deja componentes neutrales:
+
+- **CSS** (`css/components.css`): botones (primario, secundario, ghost, peligro, icono), inputs y buscador, chips de estado, alertas, tarjeta de resultado, listas, calificación con estrellas, stepper, medidor de aforo, marco de cámara y estado vacío.
+- **JS** (`js/ui.js`): `UI.openSheet(id)`, `UI.closeSheet(id)`, `UI.toast(msg, {actionText, onAction, duration})`, `UI.setChip(el, estado, texto)` y `UI.rating(container, onChange)`.
+- **Catálogo visual:** `components.html` (no forma parte del flujo de la app; es referencia de diseño).
 
 ---
 
