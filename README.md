@@ -93,7 +93,7 @@ eventlogix/
 ```
 
 ### Diseño
-La interfaz usa un estilo "atardecer" inspirado en *Alto's Odyssey*: degradado violeta → rosa → durazno, siluetas de montañas, y tipografía display (Bungee), pixel (Press Start 2P) y condensed (Barlow Condensed). Todas las fuentes son **self-hosted** para que se vean igual sin conexión; no se carga nada desde CDNs.
+Interfaz **minimalista** de una sola columna, pensada para teléfono: fondo crema con un destello de atardecer, mucho aire y cero tarjetas. Tipografía display (Bungee), pixel para etiquetas (Press Start 2P) y condensed (Barlow Condensed / Barlow). Todas las fuentes son **self-hosted** para que se vean igual sin conexión; no se carga nada desde CDNs.
 
 ---
 
