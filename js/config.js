@@ -24,9 +24,8 @@ const APP_CONFIG = {
     proveedores: './data/proveedores.json',
     asistentes: './data/asistentes.json',
     metrics: './data/metrics.json',
-    // Endpoint REST opcional para Background Sync (Integrante 3).
-    // Si es null, sw.js y el respaldo online verifican red real y simulan el ACK.
-    syncEndpoint: null
+    // Endpoint REST simulado para Background Sync y respaldo online (Integrante 3).
+    syncEndpoint: 'https://jsonplaceholder.typicode.com/posts'
   },
   // Parámetros de sincronización y hardware (Integrante 3)
   sync: {

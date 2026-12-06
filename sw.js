@@ -10,11 +10,11 @@
 // Integrante 3 (Diego Adir Mesino Escobar): importar helper de IndexedDB para Background Sync.
 importScripts('./js/db-helper.js');
 
-// Módulo de Lalo — Integrante 2 / Integrante 3: renovar precaché (v12 incluye Sync y Hardware).
-const VERSION = 'v12';
+// Módulo de Lalo — Integrante 2 / Integrante 3: renovar precaché (v13 conecta JSONPlaceholder).
+const VERSION = 'v13';
 const SYNC_TAG = 'sync-outbox';
-// Endpoint REST opcional para backend ligero. Si es null, verifica red real y simula ACK.
-const SYNC_ENDPOINT = null;
+// Endpoint REST simulado para Background Sync (Integrante 3).
+const SYNC_ENDPOINT = 'https://jsonplaceholder.typicode.com/posts';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
 const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
 const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)

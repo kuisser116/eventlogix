@@ -82,7 +82,7 @@ Sincronización en segundo plano y módulos de hardware ético (100% Vanilla JS,
   - `sw.js` importa `./js/db-helper.js` mediante `importScripts` y atiende el evento `sync` (`tag: 'sync-outbox'`) ejecutando `sincronizarPendientesSW()` dentro de `event.waitUntil(...)` (relanzando errores para reintento automático).
   - Procesa en paralelo ambos Object Stores (`outbox_accesos` y `outbox_logistica_encuestas`) con `Promise.all()`, actualiza estados a `sincronizado` (o `duplicado_bloqueado` ante `409`) y avisa a las pestañas activas vía `notificarClientesActualizacion()` (`tipo: 'OUTBOX_SINCRONIZADO'`).
   - Respaldo condicional exclusivo para navegadores sin `SyncManager` (Safari/iOS) mediante `window.addEventListener('online')` → `sincronizarPendientesFallback()`, expuesto en `window.EventLogixSync` (`registrarSync()`, `sincronizarPendientesFallback()`, `soportaBackgroundSync()`).
-  - Soporta tanto API REST simulada en GitHub Pages (verificando red real con sonda `sync_ping` sin caché) como un backend ligero configurable en `APP_CONFIG.api.syncEndpoint` y `SYNC_ENDPOINT` en `sw.js`.
+  - Envía los registros pendientes por `POST` a la API REST simulada (`https://jsonplaceholder.typicode.com/posts`), configurable en `APP_CONFIG.api.syncEndpoint` y `SYNC_ENDPOINT` en `sw.js`.
 - **Cámara ética y compresión (`js/camera-helper.js` → `window.EventLogixCamera`)**:
   - Cero permisos automáticos al arrancar; muestra tarjeta de Pre-Permiso ético (`#permiso-sheet`) antes de invocar `getUserMedia()`.
   - `iniciarCamara(modo)`, `alternarCamara()` y `detenerCamaraActiva()` alternan limpiamente entre cámara frontal (`user`, RN-03) y trasera (`environment`, RN-05) garantizando siempre la liberación previa del sensor con `track.stop()`.
