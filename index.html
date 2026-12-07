@@ -71,6 +71,8 @@
       <form id="form-acceso" class="field">
         <h1>Acceso a sala</h1>
         <label class="field">Folio del boleto<input class="input" name="folio" required></label>
+        <button id="btn-acreditar" class="btn btn-secondary" type="button">Buscar y acreditar asistente</button>
+        <p id="acreditacion-estado" role="status"></p>
         <label class="field">Sala<select class="select" name="sala" required></select></label>
         <button class="btn btn-primary">Registrar acceso</button>
         <output role="status"></output>
@@ -79,28 +81,22 @@
 
     <!-- Vista: Logística de proveedores -->
     <section class="view" data-view="logistica" hidden aria-label="Recepción de proveedores">
-      <ul class="sk-list" aria-hidden="true">
-        <li class="sk-row">
-          <span class="sk-thumb"></span>
-          <span class="sk-col"><span class="sk-line w60"></span><span class="sk-line w40"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-        <li class="sk-row">
-          <span class="sk-thumb"></span>
-          <span class="sk-col"><span class="sk-line w50"></span><span class="sk-line w35"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-        <li class="sk-row">
-          <span class="sk-thumb"></span>
-          <span class="sk-col"><span class="sk-line w65"></span><span class="sk-line w45"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-        <li class="sk-row">
-          <span class="sk-thumb"></span>
-          <span class="sk-col"><span class="sk-line w55"></span><span class="sk-line w30"></span></span>
-          <span class="sk-pill"></span>
-        </li>
-      </ul>
+      <form id="form-logistica" class="field">
+        <h1>Recepción de proveedores</h1>
+        <label class="field">Proveedor<select class="select" name="proveedor" required></select></label>
+        <p id="proveedor-detalle" class="result-sub"></p>
+        <label class="field">Puerta o muelle<select class="select" name="puerta" required></select></label>
+        <label class="field">Cantidad recibida<input class="input" name="cantidad" type="number" min="0" step="1" required></label>
+        <label class="field">Condición<select class="select" name="condicion" required>
+          <option value="">Selecciona una condición</option>
+          <option value="completa">En buen estado</option>
+          <option value="danada">Dañada</option>
+        </select></label>
+        <button id="btn-evidencia" class="btn btn-secondary" type="button">Capturar evidencia fotográfica</button>
+        <p id="evidencia-estado" role="status">Sin fotografía.</p>
+        <button class="btn btn-primary" type="submit">Validar ubicación y guardar</button>
+        <output role="status"></output>
+      </form>
     </section>
 
     <!-- Vista: Encuesta de salida -->
@@ -153,12 +149,10 @@
         </div>
       </div>
 
-      <div class="sk-metrics mt-16" aria-hidden="true">
-        <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
-        <div class="sk-metric"><span class="sk-line w40"></span><span class="sk-big"></span></div>
-      </div>
-      <div class="sk-chart" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      <div id="tablero-datos" class="stack mt-16" aria-live="polite">
+        <h1>Tablero del evento</h1>
+        <section class="field"><h2>Datos de este dispositivo</h2><div id="tablero-local">Cargando datos locales…</div></section>
+        <section class="field"><h2>Métricas globales simuladas</h2><div id="tablero-global">Cargando métricas…</div></section>
       </div>
     </section>
   </main>
@@ -279,5 +273,6 @@
   <script src="./js/camera-helper.js" defer></script>
   <script src="./js/geo-helper.js" defer></script>
   <script src="./js/app.js" defer></script>
+  <script src="./js/negocio.js" defer></script>
 </body>
 </html>

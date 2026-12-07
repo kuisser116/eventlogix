@@ -169,6 +169,20 @@
     });
   }
 
+  function guardarFotoCredencial(folio, foto) {
+    if (!foto || !foto.startsWith('data:image/jpeg')) return Promise.reject(new Error('La fotografía no es válida.'));
+    return conTransaccion([STORES.PADRON], 'readwrite', function (tx, resultado, cancelar) {
+      const store = tx.objectStore(STORES.PADRON);
+      const request = store.get(folio);
+      request.onsuccess = function () {
+        if (!request.result) return cancelar(new Error('No se encontró el boleto.'));
+        const asistente = Object.assign({}, request.result, { fotoCredencialBase64: foto });
+        store.put(asistente);
+        resultado(asistente);
+      };
+    });
+  }
+
   // Módulo de Lalo: insertar un pendiente en su cola.
   function encolar(store, registro) {
     if (!OUTBOXES.includes(store)) return Promise.reject(new Error('Cola inválida.'));
@@ -265,6 +279,7 @@
     buscarPorIndice: buscarPorIndice,
     encolar: encolar,
     registrarAcceso: registrarAcceso,
+    guardarFotoCredencial: guardarFotoCredencial,
     obtenerPendientes: obtenerPendientes,
     actualizarEstado: actualizarEstado
   });
