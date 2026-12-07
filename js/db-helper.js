@@ -159,6 +159,9 @@
             if (previo && previo.fotoCredencialBase64 && !registro.fotoCredencialBase64) {
               actualizado.fotoCredencialBase64 = previo.fotoCredencialBase64;
             }
+            if (previo && previo.timestampIngreso) {
+              actualizado.timestampIngreso = previo.timestampIngreso;
+            }
           }
           if (store.name === STORES.SALAS && previo) {
             actualizado.aforoActual = previo.aforoActual;

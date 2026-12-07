@@ -249,10 +249,14 @@
 
   // Módulo de Lalo: usar IndexedDB también cuando la actualización de red falla.
   function cargarSalasLocales() {
-    var selector = $('#form-acceso select');
+    var selector = document.querySelector('select[name="sala"]');
+    if (!selector || !window.EventLogixDB) return;
     window.EventLogixDB.obtenerTodos('salas').then(function (salas) {
+      var seleccionado = selector.value;
       selector.replaceChildren();
       salas.forEach(function (sala) { selector.add(new Option(sala.nombreSala, sala.idSala)); });
+      if (salas.some(function (sala) { return sala.idSala === seleccionado; })) selector.value = seleccionado;
+      selector.dispatchEvent(new Event('change'));
     }).catch(function () { $('#form-acceso output').textContent = 'No se pudieron leer las salas.'; });
   }
 
@@ -260,14 +264,16 @@
   // Integrante 3: se conecta el disparo de Background Sync / respaldo online tras encolar.
   function refrescarColasLocales() {
     var db = window.EventLogixDB;
-    var el = $('#colas-locales');
-    if (!db || !el) return Promise.resolve();
+    var accesos = $('#cola-accesos');
+    var logistica = $('#cola-logistica');
+    if (!db || !accesos || !logistica) return Promise.resolve();
     return db.obtenerPendientes().then(function (p) {
-      el.textContent = 'Pendientes en este dispositivo · Accesos: ' +
-        p.accesos.length + ' · Logística y encuestas: ' + p.logisticaEncuestas.length;
+      accesos.textContent = String(p.accesos.length);
+      logistica.textContent = String(p.logisticaEncuestas.length);
       return p;
     }).catch(function () {
-      el.textContent = 'No se pudieron leer las colas.';
+      accesos.textContent = '—';
+      logistica.textContent = '—';
     });
   }
 
@@ -281,6 +287,8 @@
         var boton = event.submitter || form.querySelector('button[type="submit"],button:not([type])');
         var alerta = form.id === 'form-acceso' && $('#alerta-duplicado');
         if (alerta) alerta.textContent = '';
+        var alertaSala = $('#alerta-sala');
+        if (alertaSala) alertaSala.hidden = true;
         if (boton.disabled) return;
         boton.disabled = true;
         Promise.resolve().then(function () { return guardar(form.elements); }).then(function () {
@@ -302,7 +310,25 @@
           if (form.id === 'form-acceso' && error.message.indexOf('Sala llena') !== -1) {
             db.obtenerTodos(db.STORES.SALAS).then(function (salas) {
               var disponibles = salas.filter(function (sala) { return sala.aforoActual < sala.cupoMaximo; });
-              form.querySelector('output').textContent = error.message + (disponibles.length ? ' Disponibles: ' + disponibles.map(function (sala) { return sala.nombreSala; }).join(', ') + '.' : ' No hay salas disponibles.');
+              var caja = $('#alerta-sala');
+              var textoSala = $('#alerta-sala-texto');
+              var cambiar = $('#btn-cambiar-sala');
+              if (!caja || !textoSala) return;
+              form.querySelector('output').textContent = '';
+              textoSala.textContent = error.message + (disponibles.length
+                ? ' Hay lugar en ' + disponibles.map(function (sala) { return sala.nombreSala; }).join(', ') + '.'
+                : ' No hay salas disponibles.');
+              caja.hidden = false;
+              if (cambiar) {
+                cambiar.hidden = !disponibles.length;
+                cambiar.onclick = function () {
+                  var select = document.querySelector('select[name="sala"]');
+                  if (!select || !disponibles.length) return;
+                  select.value = disponibles[0].idSala;
+                  select.dispatchEvent(new Event('change'));
+                  caja.hidden = true;
+                };
+              }
             });
           }
         }).then(function () { boton.disabled = false; });
@@ -312,9 +338,28 @@
       return db.registrarAcceso(campos.folio.value.trim(), campos.sala.value);
     });
     conectar($('#form-encuesta'), function (campos) {
+      var calificacion = Number(campos.estrellas.value);
+      if (!Number.isInteger(calificacion) || calificacion < 1 || calificacion > 5) {
+        return Promise.reject(new Error('Elige una calificación de 1 a 5.'));
+      }
       return db.encolar(db.STORES.LOGISTICA, { folioRegistro: crypto.randomUUID(),
-        tipoRegistro: 'encuesta_salida', calificacionEstrellas: Number(campos.estrellas.value) });
+        tipoRegistro: 'encuesta_salida', calificacionEstrellas: calificacion });
     });
+    var rating = $('#rating-encuesta');
+    var encuesta = $('#form-encuesta');
+    if (rating && encuesta && window.UI && typeof window.UI.rating === 'function') {
+      window.UI.rating(rating, function (valor) {
+        encuesta.elements.estrellas.value = String(valor);
+      });
+      encuesta.addEventListener('reset', function () {
+        window.setTimeout(function () {
+          encuesta.elements.estrellas.value = '';
+          Array.prototype.forEach.call(rating.querySelectorAll('button'), function (boton) {
+            boton.classList.remove('is-active');
+          });
+        }, 0);
+      });
+    }
     refrescarColasLocales();
     window.addEventListener('eventlogix:datos', refrescarColasLocales);
   }
@@ -468,14 +513,20 @@
       });
     }
 
-    // Solo ejecutamos fallback si el navegador no tiene Background Sync (Safari/iOS)
     window.addEventListener('online', function () {
-      if (!('SyncManager' in window)) {
-        sincronizarPendientesFallback('safari-online-fallback').catch(function (error) {
-          console.error('[App] Error al sincronizar pendientes fallback:', error);
-        });
-      }
+      var pendiente = soportaBackgroundSync()
+        ? registrarSync()
+        : sincronizarPendientesFallback('safari-online-fallback');
+      Promise.resolve(pendiente).catch(function (error) {
+        console.error('[App] Error al sincronizar pendientes al reconectar:', error);
+      });
     });
+
+    if (!soportaBackgroundSync() && navigator.onLine) {
+      sincronizarPendientesFallback('safari-online-fallback').catch(function (error) {
+        console.error('[App] Error al sincronizar pendientes al abrir:', error);
+      });
+    }
 
     // Controles de verificación del módulo de Integrante 3 (Tablero)
     var previewBox = $('#hw-preview-box');
@@ -568,7 +619,7 @@
         } else {
           mostrarResultadoHW(
             'GPS validado · ' + res.estatusZona,
-            'Distancia: ' + res.distanciaMetros + ' m · ' + res.calidadSenal +
+            'Distancia: ' + Math.round(res.distanciaMetros) + ' m · ' + res.calidadSenal +
               ' (±' + res.coordenadasPuerta.precisionMetros + ' m)',
             null
           );

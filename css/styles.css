@@ -14,7 +14,10 @@
   --muted-2: #a99cb0;
   --line: rgba(42, 27, 61, 0.10);
   --accent: #7c3f74;
+  --accent-2: #b0577f;
+  --muted: #7a6a86;
   --ok: #2f7d5b;
+  --warn: #a8701c;
   --bad: #a83f5a;
 }
 

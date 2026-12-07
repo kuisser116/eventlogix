@@ -17,6 +17,7 @@
 
   var streamActual = null;
   var modoCamaraActual = 'user'; // 'user' = frontal | 'environment' = trasera
+  var generacionCamara = 0;
 
   function obtenerConfigCamara() {
     var cfg = (scope.APP_CONFIG && scope.APP_CONFIG.camera) || {};
@@ -47,6 +48,7 @@
 
   // Liberación de hardware entre cambios de cámara o al cerrar
   function detenerCamaraActiva(visorVideo) {
+    generacionCamara += 1;
     if (streamActual) {
       streamActual.getTracks().forEach(function (track) {
         track.stop();
@@ -132,6 +134,7 @@
     var visor = visorVideo || document.getElementById('camera-preview');
 
     detenerCamaraActiva(visor);
+    var generacion = generacionCamara;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return Promise.reject(
@@ -153,6 +156,10 @@
         return Promise.reject(error);
       })
       .then(function (stream) {
+        if (generacion !== generacionCamara) {
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          return new Promise(function () {});
+        }
         streamActual = stream;
         modoCamaraActual = modoSolicitado;
 

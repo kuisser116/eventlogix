@@ -11,7 +11,7 @@
 importScripts('./js/db-helper.js');
 
 // Módulo de Lalo — Integrante 2 / Integrante 3: renovar precaché (v13 conecta JSONPlaceholder).
-const VERSION = 'v15';
+const VERSION = 'v16';
 const SYNC_TAG = 'sync-outbox';
 // Endpoint REST simulado para Background Sync (Integrante 3).
 const SYNC_ENDPOINT = 'https://jsonplaceholder.typicode.com/posts';
@@ -174,8 +174,11 @@ function networkFirst(request, cacheName, limit) {
         cache.put(request, response.clone()).then(function () {
           trimFIFO(cacheName, limit);
         }).catch(function () {});
+        return response;
       }
-      return response;
+      return cache.match(request).then(function (cached) {
+        return cached || response;
+      });
     }).catch(function () {
       return cache.match(request).then(function (cached) {
         if (cached) return cached;
@@ -202,9 +205,12 @@ self.addEventListener('install', function (event) {
       // 2) Datos base: padrón, salas, proveedores y agenda → DATA_CACHE con sello TTL
       caches.open(DATA_CACHE).then(function (cache) {
         return Promise.all(CORE_DATA.map(function (url) {
-          return fetch(url).then(function (response) {
-            return safePut(cache, url, response);
-          }).catch(function () { return null; });
+          return fetch(new Request(new URL(url, self.location.href), { cache: 'reload' })).then(function (response) {
+            if (!response || !response.ok) throw new Error('No se pudo precargar ' + url);
+            return stampResponse(response).then(function (stamped) {
+              return cache.put(url, stamped);
+            });
+          });
         }));
       })
     ]).then(function () {

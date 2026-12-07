@@ -66,84 +66,138 @@
 
   <main class="shell">
     <!-- Vista: Puerta / acreditación -->
-    <section class="view" data-view="puerta" aria-label="Puerta de acceso">
-      <!-- Módulo de Lalo: acceso de asistentes ya acreditados. -->
-      <form id="form-acceso" class="field">
-        <h1>Acceso a sala</h1>
-        <label class="field">Folio del boleto<input class="input" name="folio" required></label>
-        <button id="btn-acreditar" class="btn btn-secondary" type="button">Buscar y acreditar asistente</button>
-        <p id="acreditacion-estado" role="status"></p>
-        <label class="field">Sala<select class="select" name="sala" required></select></label>
-        <button type="submit" class="btn btn-primary">Registrar acceso</button>
-        <!-- Módulo de Lalo: anunciar el intento duplicado a lectores de pantalla. -->
-        <div id="alerta-duplicado" role="alert" aria-atomic="true"></div>
-        <output role="status"></output>
-      </form>
-      <!-- Módulo de Lalo: alta offline y credencial consultable por folio. -->
-      <button type="button" id="ofrecer-alta" class="btn btn-secondary" hidden>Dar de alta en sitio</button>
-      <form id="form-alta" class="field" hidden>
-        <h2>Alta en sitio</h2>
-        <p>Pase general · <span id="alta-folio"></span></p>
-        <label class="field">Nombre completo<input class="input" name="nombre" required autocomplete="name"></label>
-        <label class="field">Correo<input class="input" type="email" name="correo" required autocomplete="email"></label>
-        <button class="btn btn-primary" type="submit">Tomar retrato y guardar alta</button>
-        <button class="btn btn-secondary" type="button" id="cancelar-alta">Cancelar alta</button>
-        <output role="status"></output>
-      </form>
-      <section id="credencial" class="field" aria-label="Credencial digital" hidden>
+    <section class="view stack" data-view="puerta" aria-label="Puerta de acceso">
+      <h1>Acceso a sala</h1>
+      <article class="card stack" aria-label="Aforo de la sala">
+        <label class="field">Sala
+          <select class="select" name="sala" form="form-acceso" required></select>
+        </label>
+        <div class="row sala-meta">
+          <strong id="sala-cupo">—</strong>
+          <span id="sala-pct" class="result-sub">Elige una sala</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="sala-meter" class="meter-fill" style="width:0%"></div></div>
+      </article>
+      <div id="alerta-sala" class="alert alert-warn" hidden>
+        <div class="stack grow">
+          <p id="alerta-sala-texto"></p>
+          <button type="button" id="btn-cambiar-sala" class="btn btn-secondary btn-sm">Usar sala con lugar</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Modo de acreditación">
+        <button type="button" class="btn btn-ghost" id="tab-validar" role="tab" aria-selected="true" aria-controls="panel-validar">Validar boleto</button>
+        <button type="button" class="btn btn-ghost" id="tab-alta" role="tab" aria-selected="false" aria-controls="panel-alta">Alta en sitio</button>
+      </div>
+      <p id="acreditacion-estado" role="status"></p>
+      <div id="panel-validar" role="tabpanel" aria-labelledby="tab-validar">
+        <form id="form-acceso" class="stack">
+          <label class="field">Folio del boleto<input class="input" name="folio" required autocomplete="off"></label>
+          <div class="folio-casos">
+            <button type="button" class="chip" data-folio="TK-0001">TK-0001 · Válido</button>
+            <button type="button" class="chip chip-danger" data-folio="TK-0002">TK-0002 · Duplicado</button>
+          </div>
+          <button id="btn-acreditar" class="btn btn-secondary" type="button">Buscar y acreditar asistente</button>
+          <button type="submit" class="btn btn-primary">Registrar acceso</button>
+          <div id="alerta-duplicado" role="alert" aria-atomic="true"></div>
+          <output role="status"></output>
+        </form>
+      </div>
+      <div id="panel-alta" role="tabpanel" aria-labelledby="tab-alta" hidden>
+        <p id="alta-ayuda" class="result-sub">Si el folio no está en el padrón, regístralo aquí con pase general.</p>
+        <button type="button" id="ofrecer-alta" class="btn btn-secondary" hidden>Dar de alta en sitio</button>
+        <form id="form-alta" class="stack" hidden>
+          <h2>Alta en sitio</h2>
+          <p>Pase general · <span id="alta-folio"></span></p>
+          <label class="field">Nombre completo<input class="input" name="nombre" required autocomplete="name"></label>
+          <label class="field">Correo<input class="input" type="email" name="correo" required autocomplete="email"></label>
+          <button class="btn btn-primary" type="submit">Tomar retrato y guardar alta</button>
+          <button class="btn btn-secondary" type="button" id="cancelar-alta">Cancelar alta</button>
+          <output role="status"></output>
+        </form>
+      </div>
+      <section id="credencial" class="card stack" aria-label="Credencial digital" hidden>
         <h2>Credencial digital</h2>
-        <img id="credencial-foto" width="120" alt="Retrato del asistente">
-        <strong id="credencial-nombre"></strong>
-        <span id="credencial-folio"></span>
+        <div class="result-card">
+          <div class="result-media"><img id="credencial-foto" alt="Retrato del asistente"></div>
+          <div class="result-body">
+            <p id="credencial-nombre" class="result-title"></p>
+            <p id="credencial-folio" class="result-sub"></p>
+          </div>
+        </div>
         <canvas id="credencial-codigo" role="img" aria-label="Código de barras del folio"></canvas>
+      </section>
+      <section class="stack" aria-label="Últimos accesos">
+        <h2>Últimos accesos</h2>
+        <ul id="accesos-recientes" class="list"></ul>
       </section>
     </section>
 
     <!-- Vista: Logística de proveedores -->
-    <section class="view" data-view="logistica" hidden aria-label="Recepción de proveedores">
-      <form id="form-logistica" class="field">
+    <section class="view stack" data-view="logistica" hidden aria-label="Recepción de proveedores">
+      <form id="form-logistica" class="stack">
         <h1>Recepción de proveedores</h1>
+        <p class="result-sub">La descarga debe quedar a 100 m o menos de la puerta. Si no hay GPS, se anota el andén.</p>
         <label class="field">Proveedor<select class="select" name="proveedor" required></select></label>
         <p id="proveedor-detalle" class="result-sub"></p>
         <label class="field">Puerta o muelle<select class="select" name="puerta" required></select></label>
-        <label class="field">Cantidad recibida<input class="input" name="cantidad" type="number" min="0" step="1" required></label>
+        <div class="pair">
+          <article class="card stat">
+            <span class="result-sub">Cantidad pactada</span>
+            <strong id="cantidad-pactada">—</strong>
+          </article>
+          <label class="field">Cantidad recibida<input class="input" name="cantidad" type="number" min="0" step="1" required></label>
+        </div>
         <label class="field">Condición<select class="select" name="condicion" required>
           <option value="">Selecciona una condición</option>
           <option value="completa">En buen estado</option>
+          <option value="incompleta">Incompleta</option>
           <option value="danada">Dañada</option>
         </select></label>
-        <button id="btn-evidencia" class="btn btn-secondary" type="button">Capturar evidencia fotográfica</button>
-        <p id="evidencia-estado" role="status">Sin fotografía.</p>
+        <article id="bloque-evidencia" class="alert alert-warn" hidden>
+          <div class="stack grow">
+            <p>Entrega con incidencia. Hace falta una foto con la cámara trasera.</p>
+            <button id="btn-evidencia" class="btn btn-secondary" type="button">Capturar evidencia</button>
+            <p id="evidencia-estado" role="status">Sin fotografía.</p>
+          </div>
+        </article>
         <button class="btn btn-primary" type="submit">Validar ubicación y guardar</button>
         <output role="status"></output>
       </form>
     </section>
 
     <!-- Vista: Encuesta de salida -->
-    <section class="view" data-view="encuesta" hidden aria-label="Encuesta de salida">
-      <!-- Módulo de Lalo: captura offline de encuestas. -->
-      <form id="form-encuesta" class="field">
-        <h1>Encuesta de salida</h1>
-        <label class="field">¿Cómo calificarías el evento?
-          <select class="select" name="estrellas" required>
-            <option value="">Elige una calificación</option>
-            <option value="1">1 estrella</option><option value="2">2 estrellas</option>
-            <option value="3">3 estrellas</option><option value="4">4 estrellas</option>
-            <option value="5">5 estrellas</option>
-          </select>
-        </label>
-        <button class="btn btn-primary">Guardar encuesta</button>
+    <section class="view stack" data-view="encuesta" hidden aria-label="Encuesta de salida">
+      <form id="form-encuesta" class="stack">
+        <h1>¿Cómo fue tu experiencia?</h1>
+        <p class="result-sub">Al guardar, esta pantalla se reinicia para la siguiente persona.</p>
+        <div class="rating" id="rating-encuesta">
+          <button type="button" data-value="1" aria-label="1 estrella"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+          <button type="button" data-value="2" aria-label="2 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+          <button type="button" data-value="3" aria-label="3 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+          <button type="button" data-value="4" aria-label="4 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+          <button type="button" data-value="5" aria-label="5 estrellas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+        </div>
+        <input type="hidden" name="estrellas" value="">
+        <button class="btn btn-primary" type="submit">Guardar encuesta</button>
         <output role="status"></output>
       </form>
     </section>
 
     <!-- Vista: Tablero -->
-    <section class="view" data-view="tablero" hidden aria-label="Tablero de aforo">
-      <!-- Módulo de Lalo: mostrar pendientes locales después de recargar. -->
-      <p id="colas-locales" role="status"></p>
+    <section class="view stack" data-view="tablero" hidden aria-label="Tablero de aforo">
+      <h1>Tablero del evento</h1>
+      <div id="colas-locales" class="card stack" role="status">
+        <div class="row"><span class="grow">Accesos pendientes</span><span id="cola-accesos" class="chip chip-sync">0</span></div>
+        <div class="row"><span class="grow">Logística y encuestas</span><span id="cola-logistica" class="chip chip-sync">0</span></div>
+      </div>
+
+      <div id="tablero-datos" class="stack" aria-live="polite">
+        <section class="stack"><h2>Datos de este dispositivo</h2><div id="tablero-local" class="stack">Cargando datos locales…</div></section>
+        <section class="stack"><h2>Métricas globales simuladas</h2><div id="tablero-global" class="stack">Cargando métricas…</div></section>
+      </div>
 
       <!-- Módulo Integrante 3 (Diego Adir Mesino Escobar): estado de Sync y pruebas de hardware -->
-      <div id="sync-hw-panel" class="card stack mt-16">
+      <div id="sync-hw-panel" class="card stack">
         <div class="row">
           <span class="field-label grow">Sincronización y Hardware</span>
           <span id="sync-mode-chip" class="chip chip-sync">Verificando...</span>
@@ -167,12 +221,6 @@
             <p id="hw-preview-sub" class="result-sub"></p>
           </div>
         </div>
-      </div>
-
-      <div id="tablero-datos" class="stack mt-16" aria-live="polite">
-        <h1>Tablero del evento</h1>
-        <section class="field"><h2>Datos de este dispositivo</h2><div id="tablero-local">Cargando datos locales…</div></section>
-        <section class="field"><h2>Métricas globales simuladas</h2><div id="tablero-global">Cargando métricas…</div></section>
       </div>
     </section>
   </main>

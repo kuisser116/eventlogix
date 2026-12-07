@@ -178,7 +178,7 @@
       Math.cos(aRadianes(lat1)) * Math.cos(aRadianes(lat2)) *
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return Math.round(RADIO_TIERRA_METROS * c);
+    return RADIO_TIERRA_METROS * c;
   }
 
   /* ------------------------------------------------------------------ */

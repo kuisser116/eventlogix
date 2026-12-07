@@ -22,7 +22,8 @@
 
   function detalleProveedor() {
     var proveedor = proveedorActual();
-    texto('proveedor-detalle', proveedor ? proveedor.recursoEntregado + ' · Cantidad pactada: ' + proveedor.cantidadPactada + ' · Hora: ' + proveedor.horaPactada : 'Selecciona un proveedor.');
+    texto('proveedor-detalle', proveedor ? proveedor.recursoEntregado + ' · Hora pactada: ' + proveedor.horaPactada : 'Selecciona un proveedor.');
+    texto('cantidad-pactada', proveedor ? String(proveedor.cantidadPactada) : '—');
   }
 
   function cargarCatalogos() {
@@ -36,10 +37,50 @@
       }).catch(function () { form.querySelector('output').textContent = 'No se pudieron cargar los proveedores y puertas.'; });
   }
 
-  function linea(contenedor, contenido) {
-    var p = document.createElement('p');
-    p.textContent = contenido;
-    contenedor.appendChild(p);
+  function cifra(etiqueta, valor) {
+    var article = document.createElement('article');
+    article.className = 'card stat';
+    var label = document.createElement('span');
+    label.className = 'result-sub';
+    label.textContent = etiqueta;
+    var strong = document.createElement('strong');
+    strong.textContent = valor;
+    article.appendChild(label);
+    article.appendChild(strong);
+    return article;
+  }
+
+  function filaSala(sala) {
+    var pct = sala.cupoMaximo ? Math.round((sala.aforoActual / sala.cupoMaximo) * 100) : 0;
+    var bloque = document.createElement('div');
+    bloque.className = 'stack';
+    var fila = document.createElement('div');
+    fila.className = 'row';
+    var nombre = document.createElement('span');
+    nombre.className = 'grow';
+    nombre.textContent = sala.nombreSala;
+    var ratio = document.createElement('span');
+    ratio.className = 'result-sub';
+    ratio.textContent = sala.aforoActual + '/' + sala.cupoMaximo + (pct >= 100 ? ' · Llena' : '');
+    fila.appendChild(nombre);
+    fila.appendChild(ratio);
+    var meter = document.createElement('div');
+    meter.className = 'meter';
+    var fill = document.createElement('div');
+    fill.className = 'meter-fill' + (pct >= 100 ? ' is-danger' : (pct >= 85 ? ' is-warn' : ''));
+    fill.style.width = Math.min(pct, 100) + '%';
+    meter.appendChild(fill);
+    bloque.appendChild(fila);
+    bloque.appendChild(meter);
+    return bloque;
+  }
+
+  function parCifras(izquierda, derecha) {
+    var par = document.createElement('div');
+    par.className = 'pair';
+    par.appendChild(izquierda);
+    par.appendChild(derecha);
+    return par;
   }
 
   function actualizarTablero() {
@@ -54,12 +95,20 @@
         var capacidad = salas.reduce(function (total, sala) { return total + sala.cupoMaximo; }, 0);
         var suma = encuestas.reduce(function (total, encuesta) { return total + encuesta.calificacionEstrellas; }, 0);
         local.replaceChildren();
-        if (!salas.length) linea(local, 'No hay salas disponibles en este dispositivo.');
-        else {
-          linea(local, 'Aforo local: ' + aforo + ' / ' + capacidad);
-          salas.forEach(function (sala) { linea(local, sala.nombreSala + ': ' + sala.aforoActual + ' / ' + sala.cupoMaximo); });
+        local.appendChild(parCifras(
+          cifra('Ocupación', salas.length ? aforo + ' / ' + capacidad : 'Sin salas'),
+          cifra('Satisfacción', encuestas.length ? (suma / encuestas.length).toFixed(1) + ' / 5' : 'Sin respuestas')
+        ));
+        if (!salas.length) {
+          var vacio = document.createElement('p');
+          vacio.className = 'result-sub';
+          vacio.textContent = 'No hay salas disponibles en este dispositivo.';
+          local.appendChild(vacio);
+        } else {
+          salas.forEach(function (sala) { local.appendChild(filaSala(sala)); });
         }
-        linea(local, 'Encuestas locales: ' + encuestas.length + ' · Satisfacción: ' + (encuestas.length ? (suma / encuestas.length).toFixed(1) + ' / 5' : 'Sin respuestas'));
+        pintarSala();
+        pintarAccesos();
       }).catch(function () { local.textContent = 'No se pudieron leer los datos locales.'; });
   }
 
@@ -70,8 +119,14 @@
       return response.json();
     }).then(function (metricas) {
       global.replaceChildren();
-      linea(global, 'Aforo: ' + metricas.aforoReal + ' / ' + metricas.capacidadTotal + ' · Check-ins: ' + metricas.checkIns);
-      linea(global, 'Encuestas: ' + metricas.encuestas + ' · Satisfacción: ' + metricas.satisfaccionPromedio + ' / 5');
+      global.appendChild(parCifras(
+        cifra('Aforo', metricas.aforoReal + ' / ' + metricas.capacidadTotal),
+        cifra('Satisfacción', metricas.satisfaccionPromedio + ' / 5')
+      ));
+      var detalle = document.createElement('p');
+      detalle.className = 'result-sub';
+      detalle.textContent = 'Check-ins: ' + metricas.checkIns + ' · Encuestas: ' + metricas.encuestas;
+      global.appendChild(detalle);
     }).catch(function () { global.textContent = 'Métricas globales no disponibles; se necesita conexión o una copia en caché.'; });
   }
 
@@ -91,9 +146,111 @@
     texto('acreditacion-estado', '');
     texto('alerta-duplicado', '');
     acceso.querySelector('output').textContent = '';
+    var alertaSala = document.getElementById('alerta-sala');
+    if (alertaSala) alertaSala.hidden = true;
   }
   acceso.elements.folio.addEventListener('input', limpiarConsulta);
-  acceso.addEventListener('reset', limpiarConsulta);
+  acceso.addEventListener('reset', function () {
+    limpiarConsulta();
+    window.setTimeout(pintarSala, 0);
+  });
+
+  function mostrarModo(modo) {
+    var validar = modo !== 'alta';
+    document.getElementById('panel-validar').hidden = !validar;
+    document.getElementById('panel-alta').hidden = validar;
+    document.getElementById('tab-validar').setAttribute('aria-selected', validar ? 'true' : 'false');
+    document.getElementById('tab-alta').setAttribute('aria-selected', validar ? 'false' : 'true');
+  }
+
+  function abrirAlta() {
+    var folio = acceso.elements.folio.value.trim();
+    mostrarModo('alta');
+    if (!folio) {
+      alta.hidden = true;
+      ofrecerAlta.hidden = true;
+      texto('alta-ayuda', 'Escribe el folio en Validar boleto.');
+      return;
+    }
+    texto('alta-ayuda', 'Pase general para un folio que no está en el padrón.');
+    texto('alta-folio', folio);
+    ofrecerAlta.hidden = true;
+    alta.hidden = false;
+    alta.elements.nombre.focus();
+  }
+
+  function pintarSala() {
+    var selector = document.querySelector('select[name="sala"]');
+    if (!selector) return;
+    db.obtenerTodos(db.STORES.SALAS).then(function (salas) {
+      var sala = salas.find(function (item) { return item.idSala === selector.value; });
+      var cupo = document.getElementById('sala-cupo');
+      var pctEl = document.getElementById('sala-pct');
+      var fill = document.getElementById('sala-meter');
+      if (!sala || !cupo || !pctEl || !fill) {
+        if (cupo) cupo.textContent = '—';
+        if (pctEl) pctEl.textContent = 'Elige una sala';
+        if (fill) fill.style.width = '0%';
+        return;
+      }
+      var pct = sala.cupoMaximo ? Math.round((sala.aforoActual / sala.cupoMaximo) * 100) : 0;
+      cupo.textContent = sala.aforoActual + ' / ' + sala.cupoMaximo;
+      pctEl.textContent = pct + '% ocupado';
+      fill.style.width = Math.min(pct, 100) + '%';
+      fill.classList.toggle('is-danger', pct >= 100);
+      fill.classList.toggle('is-warn', pct >= 85 && pct < 100);
+    }).catch(function () {});
+  }
+
+  function pintarAccesos() {
+    var lista = document.getElementById('accesos-recientes');
+    if (!lista) return;
+    db.obtenerTodos(db.STORES.ACCESOS).then(function (accesos) {
+      lista.replaceChildren();
+      var recientes = accesos.slice().sort(function (a, b) {
+        return (b.timestampIngreso || 0) - (a.timestampIngreso || 0);
+      }).slice(0, 5);
+      if (!recientes.length) {
+        var vacio = document.createElement('li');
+        vacio.className = 'list-sub';
+        vacio.textContent = 'Todavía no hay accesos en este dispositivo.';
+        lista.appendChild(vacio);
+        return;
+      }
+      recientes.forEach(function (acceso) {
+        var item = document.createElement('li');
+        item.className = 'list-item';
+        var cuerpo = document.createElement('div');
+        cuerpo.className = 'list-main';
+        var titulo = document.createElement('p');
+        titulo.className = 'list-title';
+        titulo.textContent = acceso.folioBoleto;
+        var sub = document.createElement('p');
+        sub.className = 'list-sub';
+        sub.textContent = acceso.timestampIngreso ? new Date(acceso.timestampIngreso).toLocaleTimeString() : 'Sin hora';
+        cuerpo.appendChild(titulo);
+        cuerpo.appendChild(sub);
+        var chip = document.createElement('span');
+        var sincronizado = acceso.estatusSync === 'sincronizado';
+        chip.className = 'chip ' + (sincronizado ? 'chip-ok' : 'chip-sync');
+        chip.textContent = sincronizado ? 'Sincronizado' : 'Pendiente';
+        item.appendChild(cuerpo);
+        item.appendChild(chip);
+        lista.appendChild(item);
+      });
+    }).catch(function () {});
+  }
+
+  document.getElementById('tab-validar').addEventListener('click', function () { mostrarModo('validar'); });
+  document.getElementById('tab-alta').addEventListener('click', abrirAlta);
+  document.querySelector('select[name="sala"]').addEventListener('change', pintarSala);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-folio]'), function (boton) {
+    boton.addEventListener('click', function () {
+      acceso.elements.folio.value = boton.getAttribute('data-folio');
+      acceso.elements.folio.dispatchEvent(new Event('input'));
+      acceso.elements.folio.focus();
+    });
+  });
 
   function mostrarCredencial(asistente) {
     document.getElementById('credencial-foto').src = asistente.fotoCredencialBase64;
@@ -145,8 +302,8 @@
     acceso.elements.folio.readOnly = true;
     db.obtenerRegistro(db.STORES.PADRON, folio).then(function (asistente) {
       if (!asistente) {
-        ofrecerAlta.hidden = false;
         texto('acreditacion-estado', 'El folio no está en el padrón local.');
+        abrirAlta();
         return;
       }
       if (asistente.fotoCredencialBase64) return asistente;
@@ -164,14 +321,10 @@
   });
 
   // Módulo de Lalo: capturar antes de escribir para que cancelar nunca deje un alta parcial.
-  ofrecerAlta.addEventListener('click', function () {
-    texto('alta-folio', acceso.elements.folio.value.trim());
-    alta.hidden = false;
-    ofrecerAlta.hidden = true;
-    alta.elements.nombre.focus();
-  });
+  ofrecerAlta.addEventListener('click', abrirAlta);
   document.getElementById('cancelar-alta').addEventListener('click', function () {
     limpiarConsulta();
+    mostrarModo('validar');
     buscar.focus();
   });
   alta.addEventListener('submit', function (evento) {
@@ -195,21 +348,68 @@
     }).finally(function () { boton.disabled = false; acceso.elements.folio.readOnly = false; });
   });
 
-  form.elements.proveedor.addEventListener('change', function () {
-    evidencia = null;
-    texto('evidencia-estado', 'Sin fotografía.');
-    detalleProveedor();
-  });
+  var capturaEnCurso = false;
 
-  document.getElementById('btn-evidencia').addEventListener('click', function () {
-    var boton = this;
+  function hayFaltante() {
+    var proveedor = proveedorActual();
+    var cantidad = Number(form.elements.cantidad.value);
+    return Boolean(proveedor) && form.elements.cantidad.value !== '' && Number.isInteger(cantidad) && cantidad < proveedor.cantidadPactada;
+  }
+
+  function incidenciaVisible() {
+    var condicion = form.elements.condicion.value;
+    return condicion === 'incompleta' || condicion === 'danada' || hayFaltante();
+  }
+
+  function solicitarEvidencia() {
+    if (capturaEnCurso) return;
+    var boton = document.getElementById('btn-evidencia');
+    capturaEnCurso = true;
     boton.disabled = true;
     window.EventLogixCamera.capturarEvidenciaLogistica().then(function (foto) {
       evidencia = foto.base64;
       texto('evidencia-estado', 'Fotografía capturada.');
+      boton.textContent = 'Repetir evidencia';
     }).catch(function (error) { texto('evidencia-estado', error.message); })
-      .finally(function () { boton.disabled = false; });
+      .finally(function () { capturaEnCurso = false; boton.disabled = false; });
+  }
+
+  function actualizarEvidencia(abrirCamara) {
+    var bloque = document.getElementById('bloque-evidencia');
+    var visible = incidenciaVisible();
+    bloque.hidden = !visible;
+    if (!visible) return;
+    if (abrirCamara && !evidencia) solicitarEvidencia();
+  }
+
+  form.elements.proveedor.addEventListener('change', function () {
+    evidencia = null;
+    texto('evidencia-estado', 'Sin fotografía.');
+    document.getElementById('btn-evidencia').textContent = 'Capturar evidencia';
+    detalleProveedor();
+    actualizarEvidencia(false);
   });
+  form.elements.condicion.addEventListener('change', function () {
+    var condicion = form.elements.condicion.value;
+    actualizarEvidencia(condicion === 'incompleta' || condicion === 'danada');
+  });
+  form.elements.cantidad.addEventListener('input', function () { actualizarEvidencia(false); });
+
+  document.getElementById('btn-evidencia').addEventListener('click', solicitarEvidencia);
+
+  function mensajeZona(ubicacion) {
+    if (!ubicacion) return '';
+    if (ubicacion.metodo === 'manual' || ubicacion.estatusZona === 'plan_b_manual') {
+      return ' Ubicación por Plan B' + (ubicacion.andenManual ? ': ' + ubicacion.andenManual : '') + '.';
+    }
+    if (ubicacion.estatusZona === 'fuera_zona_descarga') {
+      return ' Quedó fuera de la zona de descarga (' + Math.round(ubicacion.distanciaMetros) + ' m).';
+    }
+    if (typeof ubicacion.distanciaMetros === 'number') {
+      return ' En zona, a ' + Math.round(ubicacion.distanciaMetros) + ' m de la puerta.';
+    }
+    return ' En zona.';
+  }
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -219,12 +419,14 @@
     var puerta = puertas.find(function (item) { return item.idPuerta === form.elements.puerta.value; });
     var cantidad = Number(form.elements.cantidad.value);
     var condicion = form.elements.condicion.value;
-    if (!proveedor || !puerta || form.elements.cantidad.value === '' || !Number.isInteger(cantidad) || cantidad < 0 || ['completa', 'danada'].indexOf(condicion) < 0) {
+    if (!proveedor || !puerta || form.elements.cantidad.value === '' || !Number.isInteger(cantidad) || cantidad < 0 || ['completa', 'incompleta', 'danada'].indexOf(condicion) < 0) {
       salida.textContent = 'Completa los datos de la entrega.';
       return;
     }
-    var incompleta = cantidad < proveedor.cantidadPactada;
-    if ((incompleta || condicion === 'danada') && !evidencia) {
+    var faltante = cantidad < proveedor.cantidadPactada;
+    var condicionGuardada = (faltante && condicion === 'completa') ? 'incompleta' : condicion;
+    if ((condicionGuardada === 'incompleta' || condicionGuardada === 'danada') && !evidencia) {
+      actualizarEvidencia(false);
       salida.textContent = 'Captura evidencia fotográfica para una entrega incompleta o dañada.';
       return;
     }
@@ -232,19 +434,20 @@
     boton.disabled = true;
     window.EventLogixGeo.validarZonaDescarga(puerta).then(function (ubicacion) {
       return db.encolar(db.STORES.LOGISTICA, {
-        // Módulo de Lalo: registrar la incidencia y conservar el faltante incluso con daños.
         folioRegistro: crypto.randomUUID(), tipoRegistro: 'recepcion_proveedor', idProveedor: proveedor.idProveedor,
         cantidadRecibida: cantidad, cantidadPactada: proveedor.cantidadPactada,
-        condicionEntrega: condicion === 'danada' ? 'danada' : (incompleta ? 'incompleta' : 'completa'),
-        entregaIncompleta: incompleta, idPuerta: puerta.idPuerta, coordenadasPuerta: ubicacion.coordenadasPuerta,
+        condicionEntrega: condicionGuardada,
+        entregaIncompleta: faltante, idPuerta: puerta.idPuerta, coordenadasPuerta: ubicacion.coordenadasPuerta,
         ubicacion: ubicacion, estatusZona: ubicacion.estatusZona, evidenciaFotoBase64: fotoEntrega, timestampRegistro: Date.now()
       }).then(function () { return ubicacion; });
     }).then(function (ubicacion) {
       form.reset();
       evidencia = null;
       detalleProveedor();
+      document.getElementById('bloque-evidencia').hidden = true;
+      document.getElementById('btn-evidencia').textContent = 'Capturar evidencia';
       texto('evidencia-estado', 'Sin fotografía.');
-      salida.textContent = 'Entrega guardada en este dispositivo. Pendiente de sincronizar.' + (ubicacion.estatusZona === 'fuera_zona_descarga' ? ' Atención: fuera de la zona de descarga.' : '');
+      salida.textContent = 'Entrega guardada en este dispositivo. Pendiente de sincronizar.' + mensajeZona(ubicacion);
       window.dispatchEvent(new Event('eventlogix:datos'));
       if (window.EventLogixSync) window.EventLogixSync.registrarSync().catch(function () {});
     }).catch(function (error) { salida.textContent = error.message; })
