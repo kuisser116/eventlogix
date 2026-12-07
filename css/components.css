@@ -121,6 +121,12 @@
 }
 .alert svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .alert-danger { background: rgba(168, 63, 90, 0.08); border-color: rgba(168, 63, 90, 0.25); color: #8a2f47; }
+
+/* Módulo de Lalo: bloqueo de acceso y gafete adaptable al teléfono. */
+#alerta-duplicado:not(:empty) { padding: .75rem; border: 2px solid #a42331; color: #821726; background: #fff1f1; }
+#credencial { margin-top: 1rem; padding: 1rem; background: white; border: 1px solid var(--muted-2); border-radius: 1rem; }
+#credencial-codigo { max-width: 100%; height: 48px; object-fit: contain; object-position: left; }
+#credencial-foto { max-height: 150px; object-fit: contain; }
 .alert-warn { background: rgba(168, 112, 28, 0.08); border-color: rgba(168, 112, 28, 0.25); color: #7a5312; }
 .alert-ok { background: rgba(47, 125, 91, 0.08); border-color: rgba(47, 125, 91, 0.25); color: #1f5c43; }
 .alert-info { background: rgba(109, 90, 168, 0.08); border-color: rgba(109, 90, 168, 0.25); color: #4f4085; }

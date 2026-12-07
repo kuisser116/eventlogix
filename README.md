@@ -67,6 +67,12 @@ sigue siendo booleano. Los folios de la cola son únicos y los estados
 finales quedan protegidos.
 
 La versión 2 incorpora el almacén de eventos y conserva las colas de la versión 1.
+El módulo de Lalo permite buscar un folio y elegir **Dar de alta en sitio** si
+aún no existe. El alta guarda nombre, correo, pase general y retrato después
+de la captura. Busca el folio de nuevo para mostrar su credencial offline con
+código de barras Code 39. Un acceso conserva el origen `alta_sitio` o `padron_local`.
+Las recepciones nuevas usan `recepcion_proveedor`. Las antiguas de tipo
+`entrega_logistica` se siguen sincronizando desde la misma cola.
 Puerta registra accesos de asistentes previamente acreditados. Encuesta guarda
 la calificación y reinicia el formulario al confirmar la escritura. Tablero
 muestra cuántos registros quedan pendientes en cada cola. La acreditación con cámara y la recepción con evidencia se integran con los módulos de hardware; el envío al servidor utiliza el endpoint simulado de sincronización.

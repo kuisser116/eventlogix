@@ -75,21 +75,124 @@
     }).catch(function () { global.textContent = 'Métricas globales no disponibles; se necesita conexión o una copia en caché.'; });
   }
 
-  document.getElementById('btn-acreditar').addEventListener('click', function () {
+  // Módulo de Lalo: consultar el gafete local y ofrecer alta explícita.
+  var acceso = document.getElementById('form-acceso');
+  var alta = document.getElementById('form-alta');
+  var ofrecerAlta = document.getElementById('ofrecer-alta');
+  var credencial = document.getElementById('credencial');
+  var buscar = document.getElementById('btn-acreditar');
+
+  function limpiarConsulta() {
+    ofrecerAlta.hidden = true;
+    alta.hidden = true;
+    alta.reset();
+    alta.querySelector('output').textContent = '';
+    credencial.hidden = true;
+    texto('acreditacion-estado', '');
+    texto('alerta-duplicado', '');
+    acceso.querySelector('output').textContent = '';
+  }
+  acceso.elements.folio.addEventListener('input', limpiarConsulta);
+  acceso.addEventListener('reset', limpiarConsulta);
+
+  function mostrarCredencial(asistente) {
+    document.getElementById('credencial-foto').src = asistente.fotoCredencialBase64;
+    texto('credencial-nombre', asistente.nombreCompleto);
+    texto('credencial-folio', asistente.folioBoleto);
+    dibujarCodigo(asistente.folioBoleto);
+    credencial.hidden = false;
+  }
+
+  // Módulo de Lalo: Code 39 local. Los folios fuera de su alfabeto se codifican en hexadecimal UTF-8.
+  function dibujarCodigo(folio) {
+    var alfabeto = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%*';
+    var patrones = [0x034,0x121,0x061,0x160,0x031,0x130,0x070,0x025,0x124,0x064,
+      0x109,0x049,0x148,0x019,0x118,0x058,0x00d,0x10c,0x04c,0x01c,
+      0x103,0x043,0x142,0x013,0x112,0x052,0x007,0x106,0x046,0x016,
+      0x181,0x0c1,0x1c0,0x091,0x190,0x0d0,0x085,0x184,0x0c4,0x0a8,0x0a2,0x08a,0x02a,0x094];
+    var contenido = folio;
+    if (folio.startsWith('%') || !/^[A-Z0-9. $/+%\-]+$/.test(folio)) {
+      contenido = '%' + Array.from(new TextEncoder().encode(folio), function (byte) {
+        return byte.toString(16).padStart(2, '0');
+      }).join('').toUpperCase();
+    }
+    var simbolos = '*' + contenido + '*';
+    var canvas = document.getElementById('credencial-codigo');
+    canvas.width = 40 + simbolos.length * 32;
+    canvas.height = 48;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'black';
+    var x = 20;
+    for (var c of simbolos) {
+      var patron = patrones[alfabeto.indexOf(c)];
+      for (var bit = 8; bit >= 0; bit--) {
+        var ancho = patron & (1 << bit) ? 6 : 2;
+        if (bit % 2 === 0) ctx.fillRect(x, 0, ancho, canvas.height);
+        x += ancho;
+      }
+      x += 2;
+    }
+  }
+
+  buscar.addEventListener('click', function () {
     var boton = this;
     var folio = document.querySelector('#form-acceso [name="folio"]').value.trim();
     if (!folio) { texto('acreditacion-estado', 'Ingresa un folio para buscar al asistente.'); return; }
+    limpiarConsulta();
     boton.disabled = true;
+    acceso.elements.folio.readOnly = true;
     db.obtenerRegistro(db.STORES.PADRON, folio).then(function (asistente) {
-      if (!asistente) throw new Error('No se encontró el boleto en el padrón local.');
+      if (!asistente) {
+        ofrecerAlta.hidden = false;
+        texto('acreditacion-estado', 'El folio no está en el padrón local.');
+        return;
+      }
+      if (asistente.fotoCredencialBase64) return asistente;
       texto('acreditacion-estado', 'Asistente: ' + asistente.nombreCompleto + '. Solicita su consentimiento para la fotografía.');
       return window.EventLogixCamera.capturarRetrato().then(function (foto) {
         return db.guardarFotoCredencial(folio, foto.base64);
       });
     }).then(function (asistente) {
-      texto('acreditacion-estado', 'Fotografía guardada para ' + asistente.nombreCompleto + '.');
+      if (asistente && acceso.elements.folio.value.trim() === folio) {
+        mostrarCredencial(asistente);
+        texto('acreditacion-estado', 'Credencial disponible.');
+      }
     }).catch(function (error) { texto('acreditacion-estado', error.message); })
-      .finally(function () { boton.disabled = false; });
+      .finally(function () { boton.disabled = false; acceso.elements.folio.readOnly = false; });
+  });
+
+  // Módulo de Lalo: capturar antes de escribir para que cancelar nunca deje un alta parcial.
+  ofrecerAlta.addEventListener('click', function () {
+    texto('alta-folio', acceso.elements.folio.value.trim());
+    alta.hidden = false;
+    ofrecerAlta.hidden = true;
+    alta.elements.nombre.focus();
+  });
+  document.getElementById('cancelar-alta').addEventListener('click', function () {
+    limpiarConsulta();
+    buscar.focus();
+  });
+  alta.addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    var boton = alta.querySelector('[type=submit]');
+    if (boton.disabled) return;
+    var folio = acceso.elements.folio.value.trim();
+    var nombre = alta.elements.nombre.value.trim();
+    var correo = alta.elements.correo.value.trim();
+    boton.disabled = true;
+    acceso.elements.folio.readOnly = true;
+    window.EventLogixCamera.capturarRetrato().then(function (foto) {
+      return db.altaEnSitio(folio, nombre, correo, foto.base64);
+    }).then(function (persona) {
+      limpiarConsulta();
+      mostrarCredencial(persona);
+      texto('acreditacion-estado', 'Alta guardada en este dispositivo.');
+    }).catch(function (error) {
+      alta.querySelector('output').textContent = error.name === 'ConstraintError'
+        ? 'El folio ya existe. Busca la credencial para consultarla.' : error.message;
+    }).finally(function () { boton.disabled = false; acceso.elements.folio.readOnly = false; });
   });
 
   form.elements.proveedor.addEventListener('change', function () {
@@ -129,8 +232,10 @@
     boton.disabled = true;
     window.EventLogixGeo.validarZonaDescarga(puerta).then(function (ubicacion) {
       return db.encolar(db.STORES.LOGISTICA, {
-        folioRegistro: crypto.randomUUID(), tipoRegistro: 'entrega_logistica', idProveedor: proveedor.idProveedor,
-        cantidadRecibida: cantidad, cantidadPactada: proveedor.cantidadPactada, condicionEntrega: condicion,
+        // Módulo de Lalo: registrar la incidencia y conservar el faltante incluso con daños.
+        folioRegistro: crypto.randomUUID(), tipoRegistro: 'recepcion_proveedor', idProveedor: proveedor.idProveedor,
+        cantidadRecibida: cantidad, cantidadPactada: proveedor.cantidadPactada,
+        condicionEntrega: condicion === 'danada' ? 'danada' : (incompleta ? 'incompleta' : 'completa'),
         entregaIncompleta: incompleta, idPuerta: puerta.idPuerta, coordenadasPuerta: ubicacion.coordenadasPuerta,
         ubicacion: ubicacion, estatusZona: ubicacion.estatusZona, evidenciaFotoBase64: fotoEntrega, timestampRegistro: Date.now()
       }).then(function () { return ubicacion; });

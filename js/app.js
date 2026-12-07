@@ -277,7 +277,10 @@
       if (!form) return;
       form.addEventListener('submit', function (event) {
         event.preventDefault();
-        var boton = form.querySelector('button');
+        // Módulo de Lalo: bloquear el envío y limpiar cualquier alerta anterior.
+        var boton = event.submitter || form.querySelector('button[type="submit"],button:not([type])');
+        var alerta = form.id === 'form-acceso' && $('#alerta-duplicado');
+        if (alerta) alerta.textContent = '';
         if (boton.disabled) return;
         boton.disabled = true;
         Promise.resolve().then(function () { return guardar(form.elements); }).then(function () {
@@ -290,7 +293,12 @@
             }
           });
         }).catch(function (error) {
-          form.querySelector('output').textContent = error.message;
+          if (alerta && error.name === 'IngresoDuplicado') {
+            form.querySelector('output').textContent = '';
+            alerta.textContent = error.message;
+          } else {
+            form.querySelector('output').textContent = error.message;
+          }
           if (form.id === 'form-acceso' && error.message.indexOf('Sala llena') !== -1) {
             db.obtenerTodos(db.STORES.SALAS).then(function (salas) {
               var disponibles = salas.filter(function (sala) { return sala.aforoActual < sala.cupoMaximo; });

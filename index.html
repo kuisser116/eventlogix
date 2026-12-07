@@ -74,9 +74,29 @@
         <button id="btn-acreditar" class="btn btn-secondary" type="button">Buscar y acreditar asistente</button>
         <p id="acreditacion-estado" role="status"></p>
         <label class="field">Sala<select class="select" name="sala" required></select></label>
-        <button class="btn btn-primary">Registrar acceso</button>
+        <button type="submit" class="btn btn-primary">Registrar acceso</button>
+        <!-- Módulo de Lalo: anunciar el intento duplicado a lectores de pantalla. -->
+        <div id="alerta-duplicado" role="alert" aria-atomic="true"></div>
         <output role="status"></output>
       </form>
+      <!-- Módulo de Lalo: alta offline y credencial consultable por folio. -->
+      <button type="button" id="ofrecer-alta" class="btn btn-secondary" hidden>Dar de alta en sitio</button>
+      <form id="form-alta" class="field" hidden>
+        <h2>Alta en sitio</h2>
+        <p>Pase general · <span id="alta-folio"></span></p>
+        <label class="field">Nombre completo<input class="input" name="nombre" required autocomplete="name"></label>
+        <label class="field">Correo<input class="input" type="email" name="correo" required autocomplete="email"></label>
+        <button class="btn btn-primary" type="submit">Tomar retrato y guardar alta</button>
+        <button class="btn btn-secondary" type="button" id="cancelar-alta">Cancelar alta</button>
+        <output role="status"></output>
+      </form>
+      <section id="credencial" class="field" aria-label="Credencial digital" hidden>
+        <h2>Credencial digital</h2>
+        <img id="credencial-foto" width="120" alt="Retrato del asistente">
+        <strong id="credencial-nombre"></strong>
+        <span id="credencial-folio"></span>
+        <canvas id="credencial-codigo" role="img" aria-label="Código de barras del folio"></canvas>
+      </section>
     </section>
 
     <!-- Vista: Logística de proveedores -->

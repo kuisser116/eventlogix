@@ -149,6 +149,8 @@
       request.onsuccess = function () {
         try {
           const previo = request.result;
+          // Módulo de Lalo: un alta en sitio conserva su identidad al refrescar el padrón.
+          if (store.name === STORES.PADRON && previo && previo.metodoValidacion === 'alta_sitio') return;
           const actualizado = Object.assign({}, previo, registro);
 
           if (store.name === STORES.PADRON) {
@@ -183,6 +185,20 @@
     });
   }
 
+  // Módulo de Lalo: el alta se confirma con retrato y folio único en una sola escritura.
+  function altaEnSitio(folio, nombre, correo, foto) {
+    return conTransaccion([STORES.PADRON], 'readwrite', function (tx, resultado) {
+      if (!folio.trim() || !nombre.trim() || !correo.trim() || !foto || !foto.startsWith('data:image/jpeg;base64,')) {
+        throw new Error('Completa los datos y captura el retrato.');
+      }
+      const persona = { folioBoleto: folio.trim(), nombreCompleto: nombre.trim(), correo: correo.trim(),
+        tipoPase: 'general', metodoValidacion: 'alta_sitio', fotoCredencialBase64: foto,
+        yaIngreso: false, yaIngresoIndice: 0 };
+      tx.objectStore(STORES.PADRON).add(persona);
+      resultado(persona);
+    });
+  }
+
   // Módulo de Lalo: insertar un pendiente en su cola.
   function encolar(store, registro) {
     if (!OUTBOXES.includes(store)) return Promise.reject(new Error('Cola inválida.'));
@@ -212,7 +228,10 @@
           const ingreso = previo.result.find(function (r) { return r.estatusSync !== 'duplicado_bloqueado'; });
           if (asistente.yaIngreso || ingreso) {
             const hora = (ingreso && ingreso.timestampIngreso) || asistente.timestampIngreso;
-            return cancelar(new Error('Ingreso ya registrado' + (hora ? ' a las ' + new Date(hora).toLocaleTimeString() : ' (hora sin registrar en el padrón)') + '.'));
+            // Módulo de Lalo: identificar el duplicado para anunciarlo en la interfaz.
+            const error = new Error('Ingreso ya registrado' + (hora ? ' a las ' + new Date(hora).toLocaleTimeString() : ' (hora sin registrar en el padrón)') + '.');
+            error.name = 'IngresoDuplicado';
+            return cancelar(error);
           }
           if (destino.aforoActual >= destino.cupoMaximo) return cancelar(new Error('Sala llena. Selecciona otra sala.'));
           if (!asistente.fotoCredencialBase64) return cancelar(new Error('Primero se requiere la acreditación con fotografía.'));
@@ -220,7 +239,7 @@
           const folio = scope.crypto.randomUUID();
           accesos.add({ folioCheckIn: folio, folioBoleto: folioBoleto, idSala: idSala,
             timestampIngreso: fecha, fotoGafeteBase64: asistente.fotoCredencialBase64,
-            metodoValidacion: 'padron_local', estatusSync: 'pendiente' });
+            metodoValidacion: asistente.metodoValidacion === 'alta_sitio' ? 'alta_sitio' : 'padron_local', estatusSync: 'pendiente' });
           padron.put(Object.assign({}, asistente, { yaIngreso: true, yaIngresoIndice: 1, timestampIngreso: fecha }));
           salas.put(Object.assign({}, destino, { aforoActual: destino.aforoActual + 1 }));
           resultado(folio);
@@ -280,6 +299,7 @@
     encolar: encolar,
     registrarAcceso: registrarAcceso,
     guardarFotoCredencial: guardarFotoCredencial,
+    altaEnSitio: altaEnSitio,
     obtenerPendientes: obtenerPendientes,
     actualizarEstado: actualizarEstado
   });

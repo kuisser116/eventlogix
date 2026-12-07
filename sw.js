@@ -11,13 +11,14 @@
 importScripts('./js/db-helper.js');
 
 // Módulo de Lalo — Integrante 2 / Integrante 3: renovar precaché (v13 conecta JSONPlaceholder).
-const VERSION = 'v14';
+const VERSION = 'v15';
 const SYNC_TAG = 'sync-outbox';
 // Endpoint REST simulado para Background Sync (Integrante 3).
 const SYNC_ENDPOINT = 'https://jsonplaceholder.typicode.com/posts';
 const SHELL_CACHE   = `eventlogix-shell-${VERSION}`;   // App Shell (Cache First)
-const DATA_CACHE    = `eventlogix-data-${VERSION}`;    // Padrón/salas/proveedores/agenda (Cache First + TTL)
-const METRICS_CACHE = `eventlogix-metrics-${VERSION}`; // Tablero (Network First + FIFO)
+// Módulo de Lalo: conservar las cachés de datos de v14 durante la actualización del shell.
+const DATA_CACHE    = 'eventlogix-data-v14';
+const METRICS_CACHE = 'eventlogix-metrics-v14';
 const METRICS_LIMIT = 30;
 
 // App Shell precargado (rutas relativas: obligatorio para GitHub Pages)
@@ -193,8 +194,9 @@ self.addEventListener('install', function (event) {
     Promise.all([
       // 1) App Shell: HTML, CSS, fuentes, iconos y módulos JS
       caches.open(SHELL_CACHE).then(function (cache) {
-        return Promise.all(PRECACHE_ASSETS.map(function (asset) {
-          return cache.add(asset).catch(function () { return null; });
+        // Módulo de Lalo: activar la nueva interfaz solo con su shell completo y actualizado.
+        return cache.addAll(PRECACHE_ASSETS.map(function (asset) {
+          return new Request(new URL(asset, self.location.href), { cache: 'reload' });
         }));
       }),
       // 2) Datos base: padrón, salas, proveedores y agenda → DATA_CACHE con sello TTL
@@ -216,7 +218,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (names) {
       return Promise.all(names.map(function (name) {
-        if (keep.indexOf(name) === -1) return caches.delete(name);
+        if (/^eventlogix-(shell|data|metrics)-v\d+$/.test(name) && keep.indexOf(name) === -1) return caches.delete(name);
         return null;
       }));
     }).then(function () {
