@@ -13,9 +13,7 @@ Asignatura: *Desarrollo de Aplicaciones Web Progresivas (PWA)* · Modalidad: equ
 | **Integrante 1** | Sergio Jhoel Garduño Cruz | Arquitectura base, Cache API e instalabilidad |
 | **Integrante 2** | Jose Eduardo Casarrubias Aleman | Persistencia con IndexedDB y patrón Outbox |
 | **Integrante 3** | Diego Adir Mesino Escobar | Sincronización en segundo plano y módulos de hardware |
-| **Integrante 4** | | |
-
-> El integrante 4 completa su nombre y su responsabilidad.
+| **Integrante 4** | Miguel Angel Sanchez Perez | Lógica de negocio, control de acceso, entregas y tablero |
 
 ---
 
@@ -71,9 +69,7 @@ finales quedan protegidos.
 La versión 2 incorpora el almacén de eventos y conserva las colas de la versión 1.
 Puerta registra accesos de asistentes previamente acreditados. Encuesta guarda
 la calificación y reinicia el formulario al confirmar la escritura. Tablero
-muestra cuántos registros quedan pendientes en cada cola. La acreditación con
-cámara, la recepción con evidencia y el envío al servidor requieren la integración
-de los módulos correspondientes.
+muestra cuántos registros quedan pendientes en cada cola. La acreditación con cámara y la recepción con evidencia se integran con los módulos de hardware; el envío al servidor utiliza el endpoint simulado de sincronización.
 
 ### Integrante 3 — Diego Adir Mesino Escobar
 Sincronización en segundo plano y módulos de hardware ético (100% Vanilla JS, cero `async`/`await`):
@@ -93,8 +89,13 @@ Sincronización en segundo plano y módulos de hardware ético (100% Vanilla JS,
   - `validarZonaDescarga(puerta)` calcula distancia Haversine respecto a `(latitudRef, longitudRef)`: si supera **100 m** marca `fuera_zona_descarga` (RN-04).
   - Si `esInteriorSinGPS: true`, el permiso está denegado o ocurre `TIMEOUT` / fallo de señal GPS, activa automáticamente el **Plan B manual** (`#geo-planb-sheet`) solicitando el número de andén/puerta física.
 
-### Integrante 4 — _(por definir)_
-> El integrante 4 elige y documenta aquí su módulo.
+### Integrante 4 — Lógica de negocio y tablero
+
+- Acreditación local por folio con fotografía frontal y consentimiento mediante el módulo de cámara.
+- Control transaccional de duplicados y aforo, con sugerencia de salas disponibles.
+- Recepción de proveedores con cantidad, condición, evidencia obligatoria cuando hay faltantes o daños y validación de zona o andén manual.
+- Tablero con aforo y satisfacción locales, separados de las métricas globales simuladas.
+- Las entregas se guardan en la cola logística y utilizan la sincronización existente.
 
 ---
 
@@ -200,7 +201,8 @@ eventlogix/
 │   ├── db-helper.js        # Persistencia IndexedDB y colas (módulo de Lalo)
 │   ├── camera-helper.js    # Cámara frontal/trasera, Pre-Permiso ético y compresión canvas (I3)
 │   ├── geo-helper.js       # GPS Haversine 100 m, Pre-Permiso ético y Plan B manual (I3)
-│   └── app.js              # Registro SW, install prompt, nav (I1), captura (I2), Sync/HW (I3)
+│   ├── app.js              # Registro SW, install prompt, nav (I1), captura (I2), Sync/HW (I3)
+│   └── negocio.js          # Acreditación, logística y tablero (I4)
 ├── icons/                  # 192 / 512 / maskable / apple-touch
 └── data/                   # API simulada (fixtures JSON)
 ```
