@@ -11,7 +11,7 @@
 importScripts('./js/db-helper.js');
 
 // Módulo de Lalo — Integrante 2 / Integrante 3: renovar precaché (v13 conecta JSONPlaceholder).
-const VERSION = 'v13';
+const VERSION = 'v14';
 const SYNC_TAG = 'sync-outbox';
 // Endpoint REST simulado para Background Sync (Integrante 3).
 const SYNC_ENDPOINT = 'https://jsonplaceholder.typicode.com/posts';
@@ -34,6 +34,7 @@ const PRECACHE_ASSETS = [
   './js/camera-helper.js',
   './js/geo-helper.js',
   './js/app.js',
+  './js/negocio.js',
   './fonts/Barlow-400-normal.woff2',
   './fonts/Barlow-500-normal.woff2',
   './fonts/Barlow-600-normal.woff2',

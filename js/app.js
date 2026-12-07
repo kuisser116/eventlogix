@@ -228,6 +228,7 @@
       console.warn('[EventLogix] No se pudieron actualizar los catálogos locales:', error);
     }).then(function () {
       cargarSalasLocales();
+      window.dispatchEvent(new Event('eventlogix:catalogos'));
       updateCacheStat();
       updateStorageStat();
     });
@@ -282,6 +283,7 @@
         Promise.resolve().then(function () { return guardar(form.elements); }).then(function () {
           form.reset();
           form.querySelector('output').textContent = 'Guardado en este dispositivo. Pendiente de sincronizar.';
+          window.dispatchEvent(new Event('eventlogix:datos'));
           return refrescarColasLocales().then(function () {
             if (window.EventLogixSync) {
               return window.EventLogixSync.registrarSync().catch(function () {});
@@ -289,6 +291,12 @@
           });
         }).catch(function (error) {
           form.querySelector('output').textContent = error.message;
+          if (form.id === 'form-acceso' && error.message.indexOf('Sala llena') !== -1) {
+            db.obtenerTodos(db.STORES.SALAS).then(function (salas) {
+              var disponibles = salas.filter(function (sala) { return sala.aforoActual < sala.cupoMaximo; });
+              form.querySelector('output').textContent = error.message + (disponibles.length ? ' Disponibles: ' + disponibles.map(function (sala) { return sala.nombreSala; }).join(', ') + '.' : ' No hay salas disponibles.');
+            });
+          }
         }).then(function () { boton.disabled = false; });
       });
     }
@@ -300,6 +308,7 @@
         tipoRegistro: 'encuesta_salida', calificacionEstrellas: Number(campos.estrellas.value) });
     });
     refrescarColasLocales();
+    window.addEventListener('eventlogix:datos', refrescarColasLocales);
   }
 
   /* ================================================================ */
@@ -444,6 +453,7 @@
         var data = evento.data;
         if (!data || data.tipo !== 'OUTBOX_SINCRONIZADO') return;
         actualizarEstadoSyncUI(data);
+        window.dispatchEvent(new Event('eventlogix:datos'));
         if (window.UI && typeof window.UI.toast === 'function' && data.total > 0) {
           window.UI.toast('Sync en segundo plano: ' + data.total + ' registro(s) enviados.');
         }
